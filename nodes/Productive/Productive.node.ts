@@ -39,6 +39,18 @@ export class Productive implements INodeType {
 						name: 'Booking',
 						value: 'booking',
 					},
+					{
+						name: 'Event',
+						value: 'event',
+					},
+					{
+						name: 'Person',
+						value: 'person',
+					},
+					{
+						name: 'Service',
+						value: 'service',
+					},
 				],
 				default: 'booking',
 			},
@@ -915,6 +927,1051 @@ export class Productive implements INodeType {
 						description: 'Whether to enable automatic time tracking',
 					},
 				],
+			},
+
+			// ==========================================
+			//               Person Operations
+			// ==========================================
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: {
+					show: {
+						resource: ['person'],
+					},
+				},
+				options: [
+					{
+						name: 'Create',
+						value: 'create',
+						description: 'Create a new person',
+						action: 'Create a person',
+						routing: {
+							request: {
+								method: 'POST',
+								url: '/api/v2/people',
+							},
+							send: {
+								preSend: [
+									async function (this, requestOptions) {
+										const firstName = this.getNodeParameter('firstName', 0) as string;
+										const email = this.getNodeParameter('email', 0) as string;
+										const additionalFields = this.getNodeParameter('additionalFields', 0, {}) as any;
+
+										const attributes: any = {
+											first_name: firstName,
+											email,
+										};
+
+										// Add optional fields
+										if (additionalFields.lastName) {
+											attributes.last_name = additionalFields.lastName;
+										}
+										if (additionalFields.roleId !== undefined) {
+											attributes.role_id = additionalFields.roleId;
+										}
+										if (additionalFields.personType !== undefined) {
+											attributes.person_type = additionalFields.personType;
+										}
+										if (additionalFields.tagList) {
+											attributes.tag_list = additionalFields.tagList;
+										}
+										if (additionalFields.title) {
+											attributes.title = additionalFields.title;
+										}
+										if (additionalFields.companyId !== undefined) {
+											attributes.company_id = additionalFields.companyId;
+										}
+
+										requestOptions.body = {
+											data: {
+												type: 'people',
+												attributes,
+											},
+										};
+
+										return requestOptions;
+									},
+								],
+							},
+						},
+					},
+					{
+						name: 'Delete',
+						value: 'delete',
+						description: 'Delete a person',
+						action: 'Delete a person',
+						routing: {
+							request: {
+								method: 'DELETE',
+								url: '=/api/v2/people/{{$parameter["personId"]}}',
+							},
+							output: {
+								postReceive: [
+									{
+										type: 'set',
+										properties: {
+											value: '={{ { "success": true } }}',
+										},
+									},
+								],
+							},
+						},
+					},
+					{
+						name: 'Get',
+						value: 'get',
+						description: 'Get a person by ID',
+						action: 'Get a person',
+						routing: {
+							request: {
+								method: 'GET',
+								url: '=/api/v2/people/{{$parameter["personId"]}}',
+							},
+						},
+					},
+					{
+						name: 'List',
+						value: 'list',
+						description: 'List all people',
+						action: 'List people',
+						routing: {
+							request: {
+								method: 'GET',
+								url: '/api/v2/people',
+							},
+							send: {
+								paginate: '={{$parameter["returnAll"]}}',
+							},
+							operations: {
+								pagination: {
+									type: 'generic',
+									properties: {
+										continue: '={{ $response.body?.links?.next !== undefined }}',
+										request: {
+											url: '={{ $response.body.links.next }}',
+										},
+									},
+								},
+							},
+						},
+					},
+					{
+						name: 'Update',
+						value: 'update',
+						description: 'Update a person',
+						action: 'Update a person',
+						routing: {
+							request: {
+								method: 'PATCH',
+								url: '=/api/v2/people/{{$parameter["personId"]}}',
+							},
+							send: {
+								preSend: [
+									async function (this, requestOptions) {
+										const updateFields = this.getNodeParameter('updateFields', 0, {}) as any;
+										const attributes: any = {};
+
+										// Map camelCase to snake_case for API
+										if (updateFields.firstName) {
+											attributes.first_name = updateFields.firstName;
+										}
+										if (updateFields.lastName) {
+											attributes.last_name = updateFields.lastName;
+										}
+										if (updateFields.email) {
+											attributes.email = updateFields.email;
+										}
+										if (updateFields.roleId !== undefined) {
+											attributes.role_id = updateFields.roleId;
+										}
+										if (updateFields.personType !== undefined) {
+											attributes.person_type = updateFields.personType;
+										}
+										if (updateFields.tagList) {
+											attributes.tag_list = updateFields.tagList;
+										}
+										if (updateFields.title) {
+											attributes.title = updateFields.title;
+										}
+										if (updateFields.companyId !== undefined) {
+											attributes.company_id = updateFields.companyId;
+										}
+
+										requestOptions.body = {
+											data: {
+												type: 'people',
+												attributes,
+											},
+										};
+
+										return requestOptions;
+									},
+								],
+							},
+						},
+					},
+				],
+				default: 'list',
+			},
+
+			// ==========================================
+			//          Person: List Operation
+			// ==========================================
+			{
+				displayName: 'Return All',
+				name: 'returnAll',
+				type: 'boolean',
+				displayOptions: {
+					show: {
+						resource: ['person'],
+						operation: ['list'],
+					},
+				},
+				default: false,
+				description: 'Whether to return all results or only up to a given limit',
+			},
+			{
+				displayName: 'Limit',
+				name: 'limit',
+				type: 'number',
+				displayOptions: {
+					show: {
+						resource: ['person'],
+						operation: ['list'],
+						returnAll: [false],
+					},
+				},
+				typeOptions: {
+					minValue: 1,
+					maxValue: 200,
+				},
+				default: 50,
+				description: 'Max number of results to return',
+				routing: {
+					send: {
+						type: 'query',
+						property: 'page[size]',
+					},
+				},
+			},
+			{
+				displayName: 'Additional Fields',
+				name: 'additionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: {
+					show: {
+						resource: ['person'],
+						operation: ['list'],
+					},
+				},
+				options: [
+					{
+						displayName: 'Email',
+						name: 'email',
+						type: 'string',
+						default: '',
+						description: 'Filter by email address',
+						placeholder: 'e.g., john.doe@example.com',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[email]',
+							},
+						},
+					},
+					{
+						displayName: 'Status',
+						name: 'status',
+						type: 'options',
+						options: [
+							{ name: 'Active', value: 'active' },
+							{ name: 'Deactivated', value: 'deactivated' },
+						],
+						default: '',
+						description: 'Filter by person status',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[status]',
+							},
+						},
+					},
+					{
+						displayName: 'Person Type',
+						name: 'personType',
+						type: 'options',
+						options: [
+							{ name: 'User', value: 1 },
+							{ name: 'Contact', value: 2 },
+							{ name: 'Placeholder', value: 3 },
+						],
+						default: '',
+						description: 'Filter by person type',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[person_type]',
+							},
+						},
+					},
+					{
+						displayName: 'Role ID',
+						name: 'roleId',
+						type: 'number',
+						default: 0,
+						description: 'Filter by role ID',
+						placeholder: 'e.g., 123',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[role_id]',
+							},
+						},
+					},
+					{
+						displayName: 'Company ID',
+						name: 'companyId',
+						type: 'number',
+						default: 0,
+						description: 'Filter by company ID',
+						placeholder: 'e.g., 456',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[company_id]',
+							},
+						},
+					},
+					{
+						displayName: 'Tags',
+						name: 'tags',
+						type: 'string',
+						default: '',
+						description: 'Filter by tags (comma-separated)',
+						placeholder: 'e.g., developer,senior',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[tags]',
+							},
+						},
+					},
+					{
+						displayName: 'Query',
+						name: 'query',
+						type: 'string',
+						default: '',
+						description: 'Search query to filter people',
+						placeholder: 'e.g., John Doe',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[query]',
+							},
+						},
+					},
+					{
+						displayName: 'Project ID',
+						name: 'projectId',
+						type: 'number',
+						default: 0,
+						description: 'Filter by project ID',
+						placeholder: 'e.g., 789',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[project_id]',
+							},
+						},
+					},
+					{
+						displayName: 'Team',
+						name: 'team',
+						type: 'string',
+						default: '',
+						description: 'Filter by team',
+						placeholder: 'e.g., Engineering',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[team]',
+							},
+						},
+					},
+					{
+						displayName: 'Sort',
+						name: 'sort',
+						type: 'options',
+						options: [
+							{ name: 'Name (Ascending)', value: 'name' },
+							{ name: 'Name (Descending)', value: '-name' },
+							{ name: 'Email (Ascending)', value: 'email' },
+							{ name: 'Email (Descending)', value: '-email' },
+							{ name: 'Title (Ascending)', value: 'title' },
+							{ name: 'Title (Descending)', value: '-title' },
+							{ name: 'Last Seen (Ascending)', value: 'last_seen_at' },
+							{ name: 'Last Seen (Descending)', value: '-last_seen_at' },
+							{ name: 'Joined (Ascending)', value: 'joined_at' },
+							{ name: 'Joined (Descending)', value: '-joined_at' },
+							{ name: 'Role ID (Ascending)', value: 'role_id' },
+							{ name: 'Role ID (Descending)', value: '-role_id' },
+							{ name: 'Company Name (Ascending)', value: 'company_name' },
+							{ name: 'Company Name (Descending)', value: '-company_name' },
+							{ name: 'Custom Role (Ascending)', value: 'custom_role' },
+							{ name: 'Custom Role (Descending)', value: '-custom_role' },
+						],
+						default: 'name',
+						description: 'Sort order for results',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'sort',
+							},
+						},
+					},
+				],
+			},
+
+			// ==========================================
+			//          Person: Get Operation
+			// ==========================================
+			{
+				displayName: 'Person ID',
+				name: 'personId',
+				type: 'string',
+				required: true,
+				displayOptions: {
+					show: {
+						resource: ['person'],
+						operation: ['get', 'delete', 'update'],
+					},
+				},
+				default: '',
+				description: 'The ID of the person',
+				placeholder: 'e.g., 12345',
+			},
+			{
+				displayName: 'Additional Fields',
+				name: 'additionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: {
+					show: {
+						resource: ['person'],
+						operation: ['get'],
+					},
+				},
+				options: [
+					{
+						displayName: 'Include',
+						name: 'include',
+						type: 'string',
+						default: '',
+						description:
+							'Comma-separated list of related resources to include. Example: organization,manager,company,teams',
+						placeholder: 'e.g., organization,manager',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'include',
+							},
+						},
+					},
+				],
+			},
+
+			// ==========================================
+			//          Person: Create Operation
+			// ==========================================
+			{
+				displayName: 'First Name',
+				name: 'firstName',
+				type: 'string',
+				required: true,
+				displayOptions: {
+					show: {
+						resource: ['person'],
+						operation: ['create'],
+					},
+				},
+				default: '',
+				description: 'First name of the person',
+				placeholder: 'e.g., John',
+			},
+			{
+				displayName: 'Email',
+				name: 'email',
+				type: 'string',
+				required: true,
+				displayOptions: {
+					show: {
+						resource: ['person'],
+						operation: ['create'],
+					},
+				},
+				default: '',
+				description: 'Email address of the person',
+				placeholder: 'e.g., john.doe@example.com',
+			},
+			{
+				displayName: 'Additional Fields',
+				name: 'additionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: {
+					show: {
+						resource: ['person'],
+						operation: ['create'],
+					},
+				},
+				options: [
+					{
+						displayName: 'Last Name',
+						name: 'lastName',
+						type: 'string',
+						default: '',
+						description: 'Last name of the person',
+						placeholder: 'e.g., Doe',
+					},
+					{
+						displayName: 'Role ID',
+						name: 'roleId',
+						type: 'number',
+						default: 0,
+						description: 'The ID of the role to assign',
+						placeholder: 'e.g., 123',
+					},
+					{
+						displayName: 'Person Type',
+						name: 'personType',
+						type: 'options',
+						options: [
+							{ name: 'User', value: 1 },
+							{ name: 'Contact', value: 2 },
+							{ name: 'Placeholder', value: 3 },
+						],
+						default: 1,
+						description: 'Type of person',
+					},
+					{
+						displayName: 'Tag List',
+						name: 'tagList',
+						type: 'string',
+						default: '',
+						description: 'Tags for the person (comma-separated)',
+						placeholder: 'e.g., developer,senior',
+					},
+					{
+						displayName: 'Title',
+						name: 'title',
+						type: 'string',
+						default: '',
+						description: 'Job title of the person',
+						placeholder: 'e.g., Senior Developer',
+					},
+					{
+						displayName: 'Company ID',
+						name: 'companyId',
+						type: 'number',
+						default: 0,
+						description: 'The ID of the company',
+						placeholder: 'e.g., 456',
+					},
+				],
+			},
+
+			// ==========================================
+			//          Person: Update Operation
+			// ==========================================
+			{
+				displayName: 'Update Fields',
+				name: 'updateFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: {
+					show: {
+						resource: ['person'],
+						operation: ['update'],
+					},
+				},
+				options: [
+					{
+						displayName: 'First Name',
+						name: 'firstName',
+						type: 'string',
+						default: '',
+						description: 'First name of the person',
+						placeholder: 'e.g., John',
+					},
+					{
+						displayName: 'Last Name',
+						name: 'lastName',
+						type: 'string',
+						default: '',
+						description: 'Last name of the person',
+						placeholder: 'e.g., Doe',
+					},
+					{
+						displayName: 'Email',
+						name: 'email',
+						type: 'string',
+						default: '',
+						description: 'Email address of the person',
+						placeholder: 'e.g., john.doe@example.com',
+					},
+					{
+						displayName: 'Role ID',
+						name: 'roleId',
+						type: 'number',
+						default: 0,
+						description: 'The ID of the role to assign',
+						placeholder: 'e.g., 123',
+					},
+					{
+						displayName: 'Person Type',
+						name: 'personType',
+						type: 'options',
+						options: [
+							{ name: 'User', value: 1 },
+							{ name: 'Contact', value: 2 },
+							{ name: 'Placeholder', value: 3 },
+						],
+						default: 1,
+						description: 'Type of person',
+					},
+					{
+						displayName: 'Tag List',
+						name: 'tagList',
+						type: 'string',
+						default: '',
+						description: 'Tags for the person (comma-separated)',
+						placeholder: 'e.g., developer,senior',
+					},
+					{
+						displayName: 'Title',
+						name: 'title',
+						type: 'string',
+						default: '',
+						description: 'Job title of the person',
+						placeholder: 'e.g., Senior Developer',
+					},
+					{
+						displayName: 'Company ID',
+						name: 'companyId',
+						type: 'number',
+						default: 0,
+						description: 'The ID of the company',
+						placeholder: 'e.g., 456',
+					},
+				],
+			},
+
+			// ==========================================
+			//               Event Operations
+			// ==========================================
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: {
+					show: {
+						resource: ['event'],
+					},
+				},
+				options: [
+					{
+						name: 'Get',
+						value: 'get',
+						description: 'Get an event by ID',
+						action: 'Get an event',
+						routing: {
+							request: {
+								method: 'GET',
+								url: '=/api/v2/events/{{$parameter["eventId"]}}',
+							},
+						},
+					},
+					{
+						name: 'List',
+						value: 'list',
+						description: 'List all events',
+						action: 'List events',
+						routing: {
+							request: {
+								method: 'GET',
+								url: '/api/v2/events',
+							},
+							send: {
+								paginate: '={{$parameter["returnAll"]}}',
+							},
+							operations: {
+								pagination: {
+									type: 'generic',
+									properties: {
+										continue: '={{ $response.body?.links?.next !== undefined }}',
+										request: {
+											url: '={{ $response.body.links.next }}',
+										},
+									},
+								},
+							},
+						},
+					},
+				],
+				default: 'list',
+			},
+
+			// ==========================================
+			//          Event: List Operation
+			// ==========================================
+			{
+				displayName: 'Return All',
+				name: 'returnAll',
+				type: 'boolean',
+				displayOptions: {
+					show: {
+						resource: ['event'],
+						operation: ['list'],
+					},
+				},
+				default: false,
+				description: 'Whether to return all results or only up to a given limit',
+			},
+			{
+				displayName: 'Limit',
+				name: 'limit',
+				type: 'number',
+				displayOptions: {
+					show: {
+						resource: ['event'],
+						operation: ['list'],
+						returnAll: [false],
+					},
+				},
+				typeOptions: {
+					minValue: 1,
+					maxValue: 200,
+				},
+				default: 50,
+				description: 'Max number of results to return',
+				routing: {
+					send: {
+						type: 'query',
+						property: 'page[size]',
+					},
+				},
+			},
+			{
+				displayName: 'Additional Fields',
+				name: 'additionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: {
+					show: {
+						resource: ['event'],
+						operation: ['list'],
+					},
+				},
+				options: [
+					{
+						displayName: 'ID',
+						name: 'id',
+						type: 'string',
+						default: '',
+						description: 'Filter by event IDs (comma-separated)',
+						placeholder: 'e.g., 123,456',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[id][]',
+								propertyInDotNotation: false,
+								value: '={{$value.split(",").map(id => id.trim())}}',
+							},
+						},
+					},
+					{
+						displayName: 'Name',
+						name: 'name',
+						type: 'string',
+						default: '',
+						description: 'Filter by event name',
+						placeholder: 'e.g., Vacation',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[name]',
+							},
+						},
+					},
+					{
+						displayName: 'Event Type',
+						name: 'eventType',
+						type: 'options',
+						options: [
+							{ name: 'Time Off', value: 'time_off' },
+							{ name: 'Remote Work', value: 'remote_work' },
+						],
+						default: '',
+						description: 'Filter by event type',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[event_type]',
+							},
+						},
+					},
+					{
+						displayName: 'Sort',
+						name: 'sort',
+						type: 'options',
+						options: [
+							{ name: 'Name (Ascending)', value: 'name' },
+							{ name: 'Name (Descending)', value: '-name' },
+						],
+						default: 'name',
+						description: 'Sort order for results',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'sort',
+							},
+						},
+					},
+				],
+			},
+
+			// ==========================================
+			//          Event: Get Operation
+			// ==========================================
+			{
+				displayName: 'Event ID',
+				name: 'eventId',
+				type: 'string',
+				required: true,
+				displayOptions: {
+					show: {
+						resource: ['event'],
+						operation: ['get'],
+					},
+				},
+				default: '',
+				description: 'The ID of the event',
+				placeholder: 'e.g., 12345',
+			},
+
+			// ==========================================
+			//               Service Operations
+			// ==========================================
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: {
+					show: {
+						resource: ['service'],
+					},
+				},
+				options: [
+					{
+						name: 'Get',
+						value: 'get',
+						description: 'Get a service by ID',
+						action: 'Get a service',
+						routing: {
+							request: {
+								method: 'GET',
+								url: '=/api/v2/services/{{$parameter["serviceId"]}}',
+							},
+						},
+					},
+					{
+						name: 'List',
+						value: 'list',
+						description: 'List all services',
+						action: 'List services',
+						routing: {
+							request: {
+								method: 'GET',
+								url: '/api/v2/services',
+							},
+							send: {
+								paginate: '={{$parameter["returnAll"]}}',
+							},
+							operations: {
+								pagination: {
+									type: 'generic',
+									properties: {
+										continue: '={{ $response.body?.links?.next !== undefined }}',
+										request: {
+											url: '={{ $response.body.links.next }}',
+										},
+									},
+								},
+							},
+						},
+					},
+				],
+				default: 'list',
+			},
+
+			// ==========================================
+			//          Service: List Operation
+			// ==========================================
+			{
+				displayName: 'Return All',
+				name: 'returnAll',
+				type: 'boolean',
+				displayOptions: {
+					show: {
+						resource: ['service'],
+						operation: ['list'],
+					},
+				},
+				default: false,
+				description: 'Whether to return all results or only up to a given limit',
+			},
+			{
+				displayName: 'Limit',
+				name: 'limit',
+				type: 'number',
+				displayOptions: {
+					show: {
+						resource: ['service'],
+						operation: ['list'],
+						returnAll: [false],
+					},
+				},
+				typeOptions: {
+					minValue: 1,
+					maxValue: 200,
+				},
+				default: 50,
+				description: 'Max number of results to return',
+				routing: {
+					send: {
+						type: 'query',
+						property: 'page[size]',
+					},
+				},
+			},
+			{
+				displayName: 'Additional Fields',
+				name: 'additionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: {
+					show: {
+						resource: ['service'],
+						operation: ['list'],
+					},
+				},
+				options: [
+					{
+						displayName: 'ID',
+						name: 'id',
+						type: 'string',
+						default: '',
+						description: 'Filter by service IDs (comma-separated)',
+						placeholder: 'e.g., 123,456',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[id][]',
+								propertyInDotNotation: false,
+								value: '={{$value.split(",").map(id => id.trim())}}',
+							},
+						},
+					},
+					{
+						displayName: 'Name',
+						name: 'name',
+						type: 'string',
+						default: '',
+						description: 'Filter by service name',
+						placeholder: 'e.g., Development',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[name]',
+							},
+						},
+					},
+					{
+						displayName: 'Project ID',
+						name: 'projectId',
+						type: 'number',
+						default: 0,
+						description: 'Filter by project ID',
+						placeholder: 'e.g., 789',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[project_id]',
+							},
+						},
+					},
+					{
+						displayName: 'Active',
+						name: 'active',
+						type: 'boolean',
+						default: true,
+						description: 'Whether to filter for active services only',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[active]',
+							},
+						},
+					},
+					{
+						displayName: 'Sort',
+						name: 'sort',
+						type: 'options',
+						options: [
+							{ name: 'Name (Ascending)', value: 'name' },
+							{ name: 'Name (Descending)', value: '-name' },
+						],
+						default: 'name',
+						description: 'Sort order for results',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'sort',
+							},
+						},
+					},
+				],
+			},
+
+			// ==========================================
+			//          Service: Get Operation
+			// ==========================================
+			{
+				displayName: 'Service ID',
+				name: 'serviceId',
+				type: 'string',
+				required: true,
+				displayOptions: {
+					show: {
+						resource: ['service'],
+						operation: ['get'],
+					},
+				},
+				default: '',
+				description: 'The ID of the service',
+				placeholder: 'e.g., 12345',
 			},
 		],
 	};
