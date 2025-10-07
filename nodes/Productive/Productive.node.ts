@@ -1,0 +1,921 @@
+import { INodeType, INodeTypeDescription } from 'n8n-workflow';
+
+export class Productive implements INodeType {
+	description: INodeTypeDescription = {
+		displayName: 'Productive',
+		name: 'productive',
+		icon: 'file:productive.svg',
+		group: ['transform'],
+		version: 1,
+		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
+		description: 'Interact with Productive.io API',
+		defaults: {
+			name: 'Productive',
+		},
+		inputs: ['main'],
+		outputs: ['main'],
+		credentials: [
+			{
+				name: 'productiveApi',
+				required: true,
+			},
+		],
+		requestDefaults: {
+			baseURL: 'https://api.productive.io',
+			headers: {
+				Accept: 'application/vnd.api+json',
+				'Content-Type': 'application/vnd.api+json',
+			},
+		},
+		properties: [
+			// Resource selector
+			{
+				displayName: 'Resource',
+				name: 'resource',
+				type: 'options',
+				noDataExpression: true,
+				options: [
+					{
+						name: 'Booking',
+						value: 'booking',
+					},
+				],
+				default: 'booking',
+			},
+
+			// ==========================================
+			//               Booking Operations
+			// ==========================================
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: {
+					show: {
+						resource: ['booking'],
+					},
+				},
+				options: [
+					{
+						name: 'Create',
+						value: 'create',
+						description: 'Create a new booking',
+						action: 'Create a booking',
+						routing: {
+							request: {
+								method: 'POST',
+								url: '/api/v2/bookings',
+							},
+							send: {
+								preSend: [
+									async function (this, requestOptions) {
+										const personId = this.getNodeParameter('personId', 0) as number;
+										const startedOn = this.getNodeParameter('startedOn', 0) as string;
+										const endedOn = this.getNodeParameter('endedOn', 0) as string;
+										const bookingMethodId = this.getNodeParameter('bookingMethodId', 0) as number;
+										const bookingType = this.getNodeParameter('bookingType', 0) as string;
+										const additionalFields = this.getNodeParameter('additionalFields', 0, {}) as any;
+
+										const attributes: any = {
+											person_id: personId,
+											started_on: startedOn.split('T')[0],
+											ended_on: endedOn.split('T')[0],
+											booking_method_id: bookingMethodId,
+										};
+
+										// Add service_id or event_id based on booking type
+										if (bookingType === 'budget') {
+											const serviceId = this.getNodeParameter('serviceId', 0) as number;
+											attributes.service_id = serviceId;
+										} else if (bookingType === 'absence') {
+											const eventId = this.getNodeParameter('eventId', 0) as number;
+											attributes.event_id = eventId;
+										}
+
+										// Add time-related fields based on booking method
+										if (bookingMethodId === 1) {
+											const time = this.getNodeParameter('time', 0) as number;
+											attributes.time = time;
+										} else if (bookingMethodId === 2) {
+											const percentage = this.getNodeParameter('percentage', 0) as number;
+											attributes.percentage = percentage;
+										} else if (bookingMethodId === 3) {
+											const totalTime = this.getNodeParameter('totalTime', 0) as number;
+											attributes.total_time = totalTime;
+										}
+
+										// Add optional fields
+										if (additionalFields.note) {
+											attributes.note = additionalFields.note;
+										}
+										if (additionalFields.draft !== undefined) {
+											attributes.draft = additionalFields.draft;
+										}
+										if (additionalFields.autotracking !== undefined) {
+											attributes.autotracking = additionalFields.autotracking;
+										}
+
+										requestOptions.body = {
+											data: {
+												type: 'bookings',
+												attributes,
+											},
+										};
+
+										return requestOptions;
+									},
+								],
+							},
+						},
+					},
+					{
+						name: 'Delete',
+						value: 'delete',
+						description: 'Delete a booking',
+						action: 'Delete a booking',
+						routing: {
+							request: {
+								method: 'DELETE',
+								url: '=/api/v2/bookings/{{$parameter["bookingId"]}}',
+							},
+							output: {
+								postReceive: [
+									{
+										type: 'set',
+										properties: {
+											value: '={{ { "success": true } }}',
+										},
+									},
+								],
+							},
+						},
+					},
+					{
+						name: 'Get',
+						value: 'get',
+						description: 'Get a booking by ID',
+						action: 'Get a booking',
+						routing: {
+							request: {
+								method: 'GET',
+								url: '=/api/v2/bookings/{{$parameter["bookingId"]}}',
+							},
+						},
+					},
+					{
+						name: 'List',
+						value: 'list',
+						description: 'List all bookings',
+						action: 'List bookings',
+						routing: {
+							request: {
+								method: 'GET',
+								url: '/api/v2/bookings',
+							},
+							send: {
+								paginate: '={{$parameter["returnAll"]}}',
+							},
+							operations: {
+								pagination: {
+									type: 'generic',
+									properties: {
+										continue: '={{ $response.body?.links?.next !== undefined }}',
+										request: {
+											url: '={{ $response.body.links.next }}',
+										},
+									},
+								},
+							},
+						},
+					},
+					{
+						name: 'Update',
+						value: 'update',
+						description: 'Update a booking',
+						action: 'Update a booking',
+						routing: {
+							request: {
+								method: 'PATCH',
+								url: '=/api/v2/bookings/{{$parameter["bookingId"]}}',
+							},
+							send: {
+								preSend: [
+									async function (this, requestOptions) {
+										const updateFields = this.getNodeParameter('updateFields', 0, {}) as any;
+										const attributes: any = {};
+
+										// Map camelCase to snake_case for API
+										if (updateFields.personId !== undefined) {
+											attributes.person_id = updateFields.personId;
+										}
+										if (updateFields.startedOn) {
+											attributes.started_on = updateFields.startedOn.split('T')[0];
+										}
+										if (updateFields.endedOn) {
+											attributes.ended_on = updateFields.endedOn.split('T')[0];
+										}
+										if (updateFields.bookingMethodId !== undefined) {
+											attributes.booking_method_id = updateFields.bookingMethodId;
+										}
+										if (updateFields.serviceId !== undefined) {
+											attributes.service_id = updateFields.serviceId;
+										}
+										if (updateFields.eventId !== undefined) {
+											attributes.event_id = updateFields.eventId;
+										}
+										if (updateFields.time !== undefined) {
+											attributes.time = updateFields.time;
+										}
+										if (updateFields.percentage !== undefined) {
+											attributes.percentage = updateFields.percentage;
+										}
+										if (updateFields.totalTime !== undefined) {
+											attributes.total_time = updateFields.totalTime;
+										}
+										if (updateFields.note !== undefined) {
+											attributes.note = updateFields.note;
+										}
+										if (updateFields.draft !== undefined) {
+											attributes.draft = updateFields.draft;
+										}
+										if (updateFields.autotracking !== undefined) {
+											attributes.autotracking = updateFields.autotracking;
+										}
+
+										requestOptions.body = {
+											data: {
+												type: 'bookings',
+												attributes,
+											},
+										};
+
+										return requestOptions;
+									},
+								],
+							},
+						},
+					},
+				],
+				default: 'list',
+			},
+
+			// ==========================================
+			//          Booking: List Operation
+			// ==========================================
+			{
+				displayName: 'Return All',
+				name: 'returnAll',
+				type: 'boolean',
+				displayOptions: {
+					show: {
+						resource: ['booking'],
+						operation: ['list'],
+					},
+				},
+				default: false,
+				description: 'Whether to return all results or only up to a given limit',
+			},
+			{
+				displayName: 'Limit',
+				name: 'limit',
+				type: 'number',
+				displayOptions: {
+					show: {
+						resource: ['booking'],
+						operation: ['list'],
+						returnAll: [false],
+					},
+				},
+				typeOptions: {
+					minValue: 1,
+					maxValue: 200,
+				},
+				default: 50,
+				description: 'Max number of results to return',
+				routing: {
+					send: {
+						type: 'query',
+						property: 'page[size]',
+					},
+				},
+			},
+			{
+				displayName: 'Additional Fields',
+				name: 'additionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: {
+					show: {
+						resource: ['booking'],
+						operation: ['list'],
+					},
+				},
+				options: [
+					{
+						displayName: 'Person IDs',
+						name: 'personId',
+						type: 'string',
+						default: '',
+						description: 'Filter by person IDs (comma-separated). Example: 123,456,789',
+						placeholder: 'e.g., 123,456',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[person_id][]',
+								propertyInDotNotation: false,
+								value: '={{$value.split(",").map(id => id.trim())}}',
+							},
+						},
+					},
+					{
+						displayName: 'Booking Type',
+						name: 'bookingType',
+						type: 'options',
+						options: [
+							{
+								name: 'Absence (Event)',
+								value: 'event',
+								description: 'Time off, vacation, sick leave',
+							},
+							{
+								name: 'Budget (Service)',
+								value: 'service',
+								description: 'Project work allocation',
+							},
+						],
+						default: '',
+						description: 'Filter by booking type',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[booking_type]',
+							},
+						},
+					},
+					{
+						displayName: 'After Date',
+						name: 'after',
+						type: 'dateTime',
+						default: '',
+						description: 'Return bookings that end on or after this date',
+						placeholder: 'e.g., 2025-10-01',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[after]',
+								value: '={{$value.split("T")[0]}}',
+							},
+						},
+					},
+					{
+						displayName: 'Before Date',
+						name: 'before',
+						type: 'dateTime',
+						default: '',
+						description: 'Return bookings that start on or before this date',
+						placeholder: 'e.g., 2025-10-31',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[before]',
+								value: '={{$value.split("T")[0]}}',
+							},
+						},
+					},
+					{
+						displayName: 'Started On',
+						name: 'startedOn',
+						type: 'dateTime',
+						default: '',
+						description: 'Filter by exact start date',
+						placeholder: 'e.g., 2025-10-01',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[started_on]',
+								value: '={{$value.split("T")[0]}}',
+							},
+						},
+					},
+					{
+						displayName: 'Ended On',
+						name: 'endedOn',
+						type: 'dateTime',
+						default: '',
+						description: 'Filter by exact end date',
+						placeholder: 'e.g., 2025-10-31',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[ended_on]',
+								value: '={{$value.split("T")[0]}}',
+							},
+						},
+					},
+					{
+						displayName: 'Draft',
+						name: 'draft',
+						type: 'boolean',
+						default: false,
+						description: 'Whether to filter for draft (tentative) bookings only',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[draft]',
+							},
+						},
+					},
+					{
+						displayName: 'Approval Status',
+						name: 'approvalStatus',
+						type: 'multiOptions',
+						options: [
+							{ name: 'Approved', value: 'approved' },
+							{ name: 'Pending', value: 'pending' },
+							{ name: 'Rejected', value: 'rejected' },
+						],
+						default: [],
+						description: 'Filter by approval status (for absence bookings)',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[approval_status][]',
+								propertyInDotNotation: false,
+							},
+						},
+					},
+					{
+						displayName: 'Project IDs',
+						name: 'projectId',
+						type: 'string',
+						default: '',
+						description: 'Filter by project IDs (comma-separated). Example: 123,456',
+						placeholder: 'e.g., 123,456',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[project_id][]',
+								propertyInDotNotation: false,
+								value: '={{$value.split(",").map(id => id.trim())}}',
+							},
+						},
+					},
+					{
+						displayName: 'Sort',
+						name: 'sort',
+						type: 'options',
+						options: [
+							{ name: 'ID (Ascending)', value: 'id' },
+							{ name: 'ID (Descending)', value: '-id' },
+							{ name: 'Started On (Ascending)', value: 'started_on' },
+							{ name: 'Started On (Descending)', value: '-started_on' },
+							{ name: 'Last Activity (Ascending)', value: 'last_activity_at' },
+							{ name: 'Last Activity (Descending)', value: '-last_activity_at' },
+							{ name: 'Draft (Ascending)', value: 'draft' },
+							{ name: 'Draft (Descending)', value: '-draft' },
+						],
+						default: '-id',
+						description: 'Sort order for results',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'sort',
+							},
+						},
+					},
+				],
+			},
+
+			// ==========================================
+			//          Booking: Get Operation
+			// ==========================================
+			{
+				displayName: 'Booking ID',
+				name: 'bookingId',
+				type: 'string',
+				required: true,
+				displayOptions: {
+					show: {
+						resource: ['booking'],
+						operation: ['get', 'delete', 'update'],
+					},
+				},
+				default: '',
+				description: 'The ID of the booking',
+				placeholder: 'e.g., 12345',
+			},
+			{
+				displayName: 'Additional Fields',
+				name: 'additionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: {
+					show: {
+						resource: ['booking'],
+						operation: ['get'],
+					},
+				},
+				options: [
+					{
+						displayName: 'Include',
+						name: 'include',
+						type: 'string',
+						default: '',
+						description:
+							'Comma-separated list of related resources to include. Example: person,project,service,event',
+						placeholder: 'e.g., person,project',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'include',
+							},
+						},
+					},
+				],
+			},
+
+			// ==========================================
+			//          Booking: Create Operation
+			// ==========================================
+			{
+				displayName: 'Person ID',
+				name: 'personId',
+				type: 'number',
+				required: true,
+				displayOptions: {
+					show: {
+						resource: ['booking'],
+						operation: ['create'],
+					},
+				},
+				default: 0,
+				description: 'The ID of the person to assign this booking to',
+				placeholder: 'e.g., 12345',
+			},
+			{
+				displayName: 'Started On',
+				name: 'startedOn',
+				type: 'dateTime',
+				required: true,
+				displayOptions: {
+					show: {
+						resource: ['booking'],
+						operation: ['create'],
+					},
+				},
+				default: '',
+				description: 'Start date of the booking',
+				placeholder: 'e.g., 2025-10-01',
+			},
+			{
+				displayName: 'Ended On',
+				name: 'endedOn',
+				type: 'dateTime',
+				required: true,
+				displayOptions: {
+					show: {
+						resource: ['booking'],
+						operation: ['create'],
+					},
+				},
+				default: '',
+				description: 'End date of the booking',
+				placeholder: 'e.g., 2025-10-31',
+			},
+			{
+				displayName: 'Booking Method',
+				name: 'bookingMethodId',
+				type: 'options',
+				required: true,
+				displayOptions: {
+					show: {
+						resource: ['booking'],
+						operation: ['create'],
+					},
+				},
+				options: [
+					{
+						name: 'Per Day',
+						value: 1,
+						description: 'Allocate specific hours per day',
+					},
+					{
+						name: 'Percentage',
+						value: 2,
+						description: 'Allocate percentage of available time',
+					},
+					{
+						name: 'Total Hours',
+						value: 3,
+						description: 'Specify total hours for entire period',
+					},
+				],
+				default: 1,
+				description:
+					'How time is allocated. Per Day: specify hours per day. Percentage: allocate % of available time. Total Hours: specify total hours for period.',
+			},
+			{
+				displayName: 'Booking Type',
+				name: 'bookingType',
+				type: 'options',
+				required: true,
+				displayOptions: {
+					show: {
+						resource: ['booking'],
+						operation: ['create'],
+					},
+				},
+				options: [
+					{
+						name: 'Budget (Service)',
+						value: 'budget',
+						description: 'Project work allocation - requires Service ID',
+					},
+					{
+						name: 'Absence (Event)',
+						value: 'absence',
+						description: 'Time off, vacation, sick leave - requires Event ID',
+					},
+				],
+				default: 'budget',
+				description: 'Type of booking to create',
+			},
+			{
+				displayName: 'Service ID',
+				name: 'serviceId',
+				type: 'number',
+				required: true,
+				displayOptions: {
+					show: {
+						resource: ['booking'],
+						operation: ['create'],
+						bookingType: ['budget'],
+					},
+				},
+				default: 0,
+				description: 'The service (project task) to allocate time to',
+				placeholder: 'e.g., 67890',
+			},
+			{
+				displayName: 'Event ID',
+				name: 'eventId',
+				type: 'number',
+				required: true,
+				displayOptions: {
+					show: {
+						resource: ['booking'],
+						operation: ['create'],
+						bookingType: ['absence'],
+					},
+				},
+				default: 0,
+				description: 'The event type (vacation, sick leave, etc.)',
+				placeholder: 'e.g., 11223',
+			},
+			{
+				displayName: 'Time (Minutes per Day)',
+				name: 'time',
+				type: 'number',
+				required: true,
+				displayOptions: {
+					show: {
+						resource: ['booking'],
+						operation: ['create'],
+						bookingMethodId: [1],
+					},
+				},
+				default: 480,
+				typeOptions: {
+					minValue: 0,
+				},
+				description: 'Minutes to allocate per day (e.g., 480 = 8 hours)',
+				placeholder: 'e.g., 480',
+			},
+			{
+				displayName: 'Percentage',
+				name: 'percentage',
+				type: 'number',
+				required: true,
+				displayOptions: {
+					show: {
+						resource: ['booking'],
+						operation: ['create'],
+						bookingMethodId: [2],
+					},
+				},
+				default: 100,
+				typeOptions: {
+					minValue: 0,
+					maxValue: 100,
+				},
+				description: 'Percentage of available time to allocate (0-100)',
+				placeholder: 'e.g., 50',
+			},
+			{
+				displayName: 'Total Time (Minutes)',
+				name: 'totalTime',
+				type: 'number',
+				required: true,
+				displayOptions: {
+					show: {
+						resource: ['booking'],
+						operation: ['create'],
+						bookingMethodId: [3],
+					},
+				},
+				default: 0,
+				typeOptions: {
+					minValue: 0,
+				},
+				description: 'Total minutes for the entire booking period',
+				placeholder: 'e.g., 9600',
+			},
+			{
+				displayName: 'Additional Fields',
+				name: 'additionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: {
+					show: {
+						resource: ['booking'],
+						operation: ['create'],
+					},
+				},
+				options: [
+					{
+						displayName: 'Note',
+						name: 'note',
+						type: 'string',
+						typeOptions: {
+							rows: 4,
+						},
+						default: '',
+						description: 'Notes about this booking',
+						placeholder: 'e.g., Annual leave - Family vacation',
+					},
+					{
+						displayName: 'Draft',
+						name: 'draft',
+						type: 'boolean',
+						default: false,
+						description: 'Whether this booking is a draft (tentative)',
+					},
+					{
+						displayName: 'Autotracking',
+						name: 'autotracking',
+						type: 'boolean',
+						default: false,
+						description: 'Whether to enable automatic time tracking',
+					},
+				],
+			},
+
+			// ==========================================
+			//          Booking: Update Operation
+			// ==========================================
+			{
+				displayName: 'Update Fields',
+				name: 'updateFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: {
+					show: {
+						resource: ['booking'],
+						operation: ['update'],
+					},
+				},
+				options: [
+					{
+						displayName: 'Person ID',
+						name: 'personId',
+						type: 'number',
+						default: 0,
+						description: 'The ID of the person to assign this booking to',
+						placeholder: 'e.g., 12345',
+					},
+					{
+						displayName: 'Started On',
+						name: 'startedOn',
+						type: 'dateTime',
+						default: '',
+						description: 'Start date of the booking',
+						placeholder: 'e.g., 2025-10-01',
+					},
+					{
+						displayName: 'Ended On',
+						name: 'endedOn',
+						type: 'dateTime',
+						default: '',
+						description: 'End date of the booking',
+						placeholder: 'e.g., 2025-10-31',
+					},
+					{
+						displayName: 'Booking Method',
+						name: 'bookingMethodId',
+						type: 'options',
+						options: [
+							{
+								name: 'Per Day',
+								value: 1,
+								description: 'Allocate specific hours per day',
+							},
+							{
+								name: 'Percentage',
+								value: 2,
+								description: 'Allocate percentage of available time',
+							},
+							{
+								name: 'Total Hours',
+								value: 3,
+								description: 'Specify total hours for entire period',
+							},
+						],
+						default: 1,
+						description:
+							'How time is allocated. Per Day: specify hours per day. Percentage: allocate % of available time. Total Hours: specify total hours for period.',
+					},
+					{
+						displayName: 'Service ID',
+						name: 'serviceId',
+						type: 'number',
+						default: 0,
+						description: 'The service (project task) to allocate time to',
+						placeholder: 'e.g., 67890',
+					},
+					{
+						displayName: 'Event ID',
+						name: 'eventId',
+						type: 'number',
+						default: 0,
+						description: 'The event type (vacation, sick leave, etc.)',
+						placeholder: 'e.g., 11223',
+					},
+					{
+						displayName: 'Time (Minutes per Day)',
+						name: 'time',
+						type: 'number',
+						default: 480,
+						typeOptions: {
+							minValue: 0,
+						},
+						description: 'Minutes to allocate per day (e.g., 480 = 8 hours)',
+						placeholder: 'e.g., 480',
+					},
+					{
+						displayName: 'Percentage',
+						name: 'percentage',
+						type: 'number',
+						default: 100,
+						typeOptions: {
+							minValue: 0,
+							maxValue: 100,
+						},
+						description: 'Percentage of available time to allocate (0-100)',
+						placeholder: 'e.g., 50',
+					},
+					{
+						displayName: 'Total Time (Minutes)',
+						name: 'totalTime',
+						type: 'number',
+						default: 0,
+						typeOptions: {
+							minValue: 0,
+						},
+						description: 'Total minutes for the entire booking period',
+						placeholder: 'e.g., 9600',
+					},
+					{
+						displayName: 'Note',
+						name: 'note',
+						type: 'string',
+						typeOptions: {
+							rows: 4,
+						},
+						default: '',
+						description: 'Notes about this booking',
+						placeholder: 'e.g., Annual leave - Family vacation',
+					},
+					{
+						displayName: 'Draft',
+						name: 'draft',
+						type: 'boolean',
+						default: false,
+						description: 'Whether this booking is a draft (tentative)',
+					},
+					{
+						displayName: 'Autotracking',
+						name: 'autotracking',
+						type: 'boolean',
+						default: false,
+						description: 'Whether to enable automatic time tracking',
+					},
+				],
+			},
+		],
+	};
+}
