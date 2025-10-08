@@ -48,8 +48,16 @@ export class Productive implements INodeType {
 						value: 'person',
 					},
 					{
+						name: 'Project',
+						value: 'project',
+					},
+					{
 						name: 'Service',
 						value: 'service',
+					},
+					{
+						name: 'Task',
+						value: 'task',
 					},
 				],
 				default: 'booking',
@@ -1972,6 +1980,1401 @@ export class Productive implements INodeType {
 				default: '',
 				description: 'The ID of the service',
 				placeholder: 'e.g., 12345',
+			},
+
+			// ==========================================
+			//               Project Operations
+			// ==========================================
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: {
+					show: {
+						resource: ['project'],
+					},
+				},
+				options: [
+					{
+						name: 'Archive',
+						value: 'archive',
+						description: 'Archive a project',
+						action: 'Archive a project',
+						routing: {
+							request: {
+								method: 'PATCH',
+								url: '=/api/v2/projects/{{$parameter["projectId"]}}/archive',
+							},
+							output: {
+								postReceive: [
+									{
+										type: 'set',
+										properties: {
+											value: '={{ { "success": true } }}',
+										},
+									},
+								],
+							},
+						},
+					},
+					{
+						name: 'Create',
+						value: 'create',
+						description: 'Create a new project',
+						action: 'Create a project',
+						routing: {
+							request: {
+								method: 'POST',
+								url: '/api/v2/projects',
+							},
+							send: {
+								preSend: [
+									async function (this, requestOptions) {
+										const name = this.getNodeParameter('name', 0) as string;
+										const additionalFields = this.getNodeParameter('additionalFields', 0, {}) as any;
+
+										const attributes: any = {
+											name,
+										};
+
+										const relationships: any = {};
+
+										// Add optional attributes
+										if (additionalFields.projectTypeId !== undefined) {
+											attributes.project_type_id = additionalFields.projectTypeId;
+										}
+										if (additionalFields.companyId !== undefined) {
+											attributes.company_id = additionalFields.companyId;
+										}
+										if (additionalFields.projectColorId !== undefined) {
+											attributes.project_color_id = additionalFields.projectColorId;
+										}
+
+										// Add relationships
+										if (additionalFields.projectManagerId !== undefined) {
+											relationships.project_manager = {
+												data: {
+													type: 'people',
+													id: additionalFields.projectManagerId.toString(),
+												},
+											};
+										}
+										if (additionalFields.workflowId !== undefined) {
+											relationships.workflow = {
+												data: {
+													type: 'workflows',
+													id: additionalFields.workflowId.toString(),
+												},
+											};
+										}
+
+										requestOptions.body = {
+											data: {
+												type: 'projects',
+												attributes,
+												...(Object.keys(relationships).length > 0 && { relationships }),
+											},
+										};
+
+										return requestOptions;
+									},
+								],
+							},
+						},
+					},
+					{
+						name: 'Delete',
+						value: 'delete',
+						description: 'Delete a project',
+						action: 'Delete a project',
+						routing: {
+							request: {
+								method: 'DELETE',
+								url: '=/api/v2/projects/{{$parameter["projectId"]}}',
+							},
+							output: {
+								postReceive: [
+									{
+										type: 'set',
+										properties: {
+											value: '={{ { "success": true } }}',
+										},
+									},
+								],
+							},
+						},
+					},
+					{
+						name: 'Get',
+						value: 'get',
+						description: 'Get a project by ID',
+						action: 'Get a project',
+						routing: {
+							request: {
+								method: 'GET',
+								url: '=/api/v2/projects/{{$parameter["projectId"]}}',
+							},
+						},
+					},
+					{
+						name: 'List',
+						value: 'list',
+						description: 'List all projects',
+						action: 'List projects',
+						routing: {
+							request: {
+								method: 'GET',
+								url: '/api/v2/projects',
+							},
+							send: {
+								paginate: '={{$parameter["returnAll"]}}',
+							},
+							operations: {
+								pagination: {
+									type: 'generic',
+									properties: {
+										continue: '={{ $response.body?.links?.next !== undefined }}',
+										request: {
+											url: '={{ $response.body.links.next }}',
+										},
+									},
+								},
+							},
+						},
+					},
+					{
+						name: 'Restore',
+						value: 'restore',
+						description: 'Restore an archived project',
+						action: 'Restore a project',
+						routing: {
+							request: {
+								method: 'PATCH',
+								url: '=/api/v2/projects/{{$parameter["projectId"]}}/restore',
+							},
+							output: {
+								postReceive: [
+									{
+										type: 'set',
+										properties: {
+											value: '={{ { "success": true } }}',
+										},
+									},
+								],
+							},
+						},
+					},
+					{
+						name: 'Update',
+						value: 'update',
+						description: 'Update a project',
+						action: 'Update a project',
+						routing: {
+							request: {
+								method: 'PATCH',
+								url: '=/api/v2/projects/{{$parameter["projectId"]}}',
+							},
+							send: {
+								preSend: [
+									async function (this, requestOptions) {
+										const updateFields = this.getNodeParameter('updateFields', 0, {}) as any;
+										const attributes: any = {};
+										const relationships: any = {};
+
+										// Map camelCase to snake_case for API
+										if (updateFields.name) {
+											attributes.name = updateFields.name;
+										}
+										if (updateFields.projectTypeId !== undefined) {
+											attributes.project_type_id = updateFields.projectTypeId;
+										}
+										if (updateFields.companyId !== undefined) {
+											attributes.company_id = updateFields.companyId;
+										}
+										if (updateFields.projectColorId !== undefined) {
+											attributes.project_color_id = updateFields.projectColorId;
+										}
+
+										// Add relationships
+										if (updateFields.projectManagerId !== undefined) {
+											relationships.project_manager = {
+												data: {
+													type: 'people',
+													id: updateFields.projectManagerId.toString(),
+												},
+											};
+										}
+										if (updateFields.workflowId !== undefined) {
+											relationships.workflow = {
+												data: {
+													type: 'workflows',
+													id: updateFields.workflowId.toString(),
+												},
+											};
+										}
+
+										requestOptions.body = {
+											data: {
+												type: 'projects',
+												attributes,
+												...(Object.keys(relationships).length > 0 && { relationships }),
+											},
+										};
+
+										return requestOptions;
+									},
+								],
+							},
+						},
+					},
+				],
+				default: 'list',
+			},
+
+			// ==========================================
+			//          Project: List Operation
+			// ==========================================
+			{
+				displayName: 'Return All',
+				name: 'returnAll',
+				type: 'boolean',
+				displayOptions: {
+					show: {
+						resource: ['project'],
+						operation: ['list'],
+					},
+				},
+				default: false,
+				description: 'Whether to return all results or only up to a given limit',
+			},
+			{
+				displayName: 'Limit',
+				name: 'limit',
+				type: 'number',
+				displayOptions: {
+					show: {
+						resource: ['project'],
+						operation: ['list'],
+						returnAll: [false],
+					},
+				},
+				typeOptions: {
+					minValue: 1,
+					maxValue: 200,
+				},
+				default: 50,
+				description: 'Max number of results to return',
+				routing: {
+					send: {
+						type: 'query',
+						property: 'page[size]',
+					},
+				},
+			},
+			{
+				displayName: 'Additional Fields',
+				name: 'additionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: {
+					show: {
+						resource: ['project'],
+						operation: ['list'],
+					},
+				},
+				options: [
+					{
+						displayName: 'Project Type',
+						name: 'projectType',
+						type: 'options',
+						options: [
+							{ name: 'Internal', value: 1 },
+							{ name: 'Client', value: 2 },
+						],
+						default: '',
+						description: 'Filter by project type',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[project_type]',
+							},
+						},
+					},
+					{
+						displayName: 'Company ID',
+						name: 'companyId',
+						type: 'number',
+						default: 0,
+						description: 'Filter by company ID',
+						placeholder: 'e.g., 123',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[company_id]',
+							},
+						},
+					},
+					{
+						displayName: 'Responsible ID',
+						name: 'responsibleId',
+						type: 'number',
+						default: 0,
+						description: 'Filter by responsible person ID',
+						placeholder: 'e.g., 456',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[responsible_id]',
+							},
+						},
+					},
+					{
+						displayName: 'Person ID',
+						name: 'personId',
+						type: 'number',
+						default: 0,
+						description: 'Filter by person ID (team member)',
+						placeholder: 'e.g., 789',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[person_id]',
+							},
+						},
+					},
+					{
+						displayName: 'Status',
+						name: 'status',
+						type: 'options',
+						options: [
+							{ name: 'Active', value: 1 },
+							{ name: 'Archived', value: 2 },
+						],
+						default: '',
+						description: 'Filter by project status',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[status]',
+							},
+						},
+					},
+					{
+						displayName: 'Query',
+						name: 'query',
+						type: 'string',
+						default: '',
+						description: 'Search query to filter projects',
+						placeholder: 'e.g., Website Redesign',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[query]',
+							},
+						},
+					},
+					{
+						displayName: 'Sort',
+						name: 'sort',
+						type: 'options',
+						options: [
+							{ name: 'Name (Ascending)', value: 'name' },
+							{ name: 'Name (Descending)', value: '-name' },
+							{ name: 'Created At (Ascending)', value: 'created_at' },
+							{ name: 'Created At (Descending)', value: '-created_at' },
+							{ name: 'Last Activity (Ascending)', value: 'last_activity_at' },
+							{ name: 'Last Activity (Descending)', value: '-last_activity_at' },
+						],
+						default: 'name',
+						description: 'Sort order for results',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'sort',
+							},
+						},
+					},
+				],
+			},
+
+			// ==========================================
+			//          Project: Get Operation
+			// ==========================================
+			{
+				displayName: 'Project ID',
+				name: 'projectId',
+				type: 'string',
+				required: true,
+				displayOptions: {
+					show: {
+						resource: ['project'],
+						operation: ['get', 'delete', 'update', 'archive', 'restore'],
+					},
+				},
+				default: '',
+				description: 'The ID of the project',
+				placeholder: 'e.g., 12345',
+			},
+			{
+				displayName: 'Additional Fields',
+				name: 'additionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: {
+					show: {
+						resource: ['project'],
+						operation: ['get'],
+					},
+				},
+				options: [
+					{
+						displayName: 'Include',
+						name: 'include',
+						type: 'string',
+						default: '',
+						description:
+							'Comma-separated list of related resources to include. Example: company,project_manager,workflow',
+						placeholder: 'e.g., company,project_manager',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'include',
+							},
+						},
+					},
+				],
+			},
+
+			// ==========================================
+			//          Project: Create Operation
+			// ==========================================
+			{
+				displayName: 'Name',
+				name: 'name',
+				type: 'string',
+				required: true,
+				displayOptions: {
+					show: {
+						resource: ['project'],
+						operation: ['create'],
+					},
+				},
+				default: '',
+				description: 'Name of the project',
+				placeholder: 'e.g., Website Redesign',
+			},
+			{
+				displayName: 'Additional Fields',
+				name: 'additionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: {
+					show: {
+						resource: ['project'],
+						operation: ['create'],
+					},
+				},
+				options: [
+					{
+						displayName: 'Project Type',
+						name: 'projectTypeId',
+						type: 'options',
+						options: [
+							{ name: 'Internal', value: 1 },
+							{ name: 'Client', value: 2 },
+						],
+						default: 1,
+						description: 'Type of project',
+					},
+					{
+						displayName: 'Company ID',
+						name: 'companyId',
+						type: 'number',
+						default: 0,
+						description: 'The ID of the company this project belongs to',
+						placeholder: 'e.g., 123',
+					},
+					{
+						displayName: 'Project Color ID',
+						name: 'projectColorId',
+						type: 'number',
+						default: 0,
+						description: 'The ID of the color for this project',
+						placeholder: 'e.g., 5',
+					},
+					{
+						displayName: 'Project Manager ID',
+						name: 'projectManagerId',
+						type: 'number',
+						default: 0,
+						description: 'The ID of the person who will manage this project',
+						placeholder: 'e.g., 456',
+					},
+					{
+						displayName: 'Workflow ID',
+						name: 'workflowId',
+						type: 'number',
+						default: 0,
+						description: 'The ID of the workflow to use for this project',
+						placeholder: 'e.g., 789',
+					},
+				],
+			},
+
+			// ==========================================
+			//          Project: Update Operation
+			// ==========================================
+			{
+				displayName: 'Update Fields',
+				name: 'updateFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: {
+					show: {
+						resource: ['project'],
+						operation: ['update'],
+					},
+				},
+				options: [
+					{
+						displayName: 'Name',
+						name: 'name',
+						type: 'string',
+						default: '',
+						description: 'Name of the project',
+						placeholder: 'e.g., Website Redesign',
+					},
+					{
+						displayName: 'Project Type',
+						name: 'projectTypeId',
+						type: 'options',
+						options: [
+							{ name: 'Internal', value: 1 },
+							{ name: 'Client', value: 2 },
+						],
+						default: 1,
+						description: 'Type of project',
+					},
+					{
+						displayName: 'Company ID',
+						name: 'companyId',
+						type: 'number',
+						default: 0,
+						description: 'The ID of the company this project belongs to',
+						placeholder: 'e.g., 123',
+					},
+					{
+						displayName: 'Project Color ID',
+						name: 'projectColorId',
+						type: 'number',
+						default: 0,
+						description: 'The ID of the color for this project',
+						placeholder: 'e.g., 5',
+					},
+					{
+						displayName: 'Project Manager ID',
+						name: 'projectManagerId',
+						type: 'number',
+						default: 0,
+						description: 'The ID of the person who will manage this project',
+						placeholder: 'e.g., 456',
+					},
+					{
+						displayName: 'Workflow ID',
+						name: 'workflowId',
+						type: 'number',
+						default: 0,
+						description: 'The ID of the workflow to use for this project',
+						placeholder: 'e.g., 789',
+					},
+				],
+			},
+
+			// ==========================================
+			//               Task Operations
+			// ==========================================
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: {
+					show: {
+						resource: ['task'],
+					},
+				},
+				options: [
+					{
+						name: 'Create',
+						value: 'create',
+						description: 'Create a new task',
+						action: 'Create a task',
+						routing: {
+							request: {
+								method: 'POST',
+								url: '/api/v2/tasks',
+							},
+							send: {
+								preSend: [
+									async function (this, requestOptions) {
+										const title = this.getNodeParameter('title', 0) as string;
+										const projectId = this.getNodeParameter('projectId', 0) as number;
+										const additionalFields = this.getNodeParameter('additionalFields', 0, {}) as any;
+
+										const attributes: any = {
+											title,
+										};
+
+										const relationships: any = {
+											project: {
+												data: {
+													type: 'projects',
+													id: projectId.toString(),
+												},
+											},
+										};
+
+										// Add optional attributes
+										if (additionalFields.description) {
+											attributes.description = additionalFields.description;
+										}
+										if (additionalFields.dueDate) {
+											attributes.due_date = additionalFields.dueDate.split('T')[0];
+										}
+										if (additionalFields.startDate) {
+											attributes.start_date = additionalFields.startDate.split('T')[0];
+										}
+										if (additionalFields.initialEstimate !== undefined) {
+											attributes.initial_estimate = additionalFields.initialEstimate;
+										}
+										if (additionalFields.remainingTime !== undefined) {
+											attributes.remaining_time = additionalFields.remainingTime;
+										}
+										if (additionalFields.private !== undefined) {
+											attributes.private = additionalFields.private;
+										}
+										if (additionalFields.tagList) {
+											attributes.tag_list = additionalFields.tagList;
+										}
+
+										// Add relationships
+										if (additionalFields.assigneeId !== undefined) {
+											relationships.assignee = {
+												data: {
+													type: 'people',
+													id: additionalFields.assigneeId.toString(),
+												},
+											};
+										}
+										if (additionalFields.taskListId !== undefined) {
+											relationships.task_list = {
+												data: {
+													type: 'task_lists',
+													id: additionalFields.taskListId.toString(),
+												},
+											};
+										}
+										if (additionalFields.workflowStatusId !== undefined) {
+											relationships.workflow_status = {
+												data: {
+													type: 'workflow_statuses',
+													id: additionalFields.workflowStatusId.toString(),
+												},
+											};
+										}
+
+										requestOptions.body = {
+											data: {
+												type: 'tasks',
+												attributes,
+												relationships,
+											},
+										};
+
+										return requestOptions;
+									},
+								],
+							},
+						},
+					},
+					{
+						name: 'Delete',
+						value: 'delete',
+						description: 'Delete a task',
+						action: 'Delete a task',
+						routing: {
+							request: {
+								method: 'DELETE',
+								url: '=/api/v2/tasks/{{$parameter["taskId"]}}',
+							},
+							output: {
+								postReceive: [
+									{
+										type: 'set',
+										properties: {
+											value: '={{ { "success": true } }}',
+										},
+									},
+								],
+							},
+						},
+					},
+					{
+						name: 'Get',
+						value: 'get',
+						description: 'Get a task by ID',
+						action: 'Get a task',
+						routing: {
+							request: {
+								method: 'GET',
+								url: '=/api/v2/tasks/{{$parameter["taskId"]}}',
+							},
+						},
+					},
+					{
+						name: 'List',
+						value: 'list',
+						description: 'List all tasks',
+						action: 'List tasks',
+						routing: {
+							request: {
+								method: 'GET',
+								url: '/api/v2/tasks',
+							},
+							send: {
+								paginate: '={{$parameter["returnAll"]}}',
+							},
+							operations: {
+								pagination: {
+									type: 'generic',
+									properties: {
+										continue: '={{ $response.body?.links?.next !== undefined }}',
+										request: {
+											url: '={{ $response.body.links.next }}',
+										},
+									},
+								},
+							},
+						},
+					},
+					{
+						name: 'Update',
+						value: 'update',
+						description: 'Update a task',
+						action: 'Update a task',
+						routing: {
+							request: {
+								method: 'PATCH',
+								url: '=/api/v2/tasks/{{$parameter["taskId"]}}',
+							},
+							send: {
+								preSend: [
+									async function (this, requestOptions) {
+										const updateFields = this.getNodeParameter('updateFields', 0, {}) as any;
+										const attributes: any = {};
+										const relationships: any = {};
+
+										// Map camelCase to snake_case for API
+										if (updateFields.title) {
+											attributes.title = updateFields.title;
+										}
+										if (updateFields.description !== undefined) {
+											attributes.description = updateFields.description;
+										}
+										if (updateFields.dueDate) {
+											attributes.due_date = updateFields.dueDate.split('T')[0];
+										}
+										if (updateFields.startDate) {
+											attributes.start_date = updateFields.startDate.split('T')[0];
+										}
+										if (updateFields.initialEstimate !== undefined) {
+											attributes.initial_estimate = updateFields.initialEstimate;
+										}
+										if (updateFields.remainingTime !== undefined) {
+											attributes.remaining_time = updateFields.remainingTime;
+										}
+										if (updateFields.private !== undefined) {
+											attributes.private = updateFields.private;
+										}
+										if (updateFields.tagList !== undefined) {
+											attributes.tag_list = updateFields.tagList;
+										}
+
+										// Add relationships
+										if (updateFields.projectId !== undefined) {
+											relationships.project = {
+												data: {
+													type: 'projects',
+													id: updateFields.projectId.toString(),
+												},
+											};
+										}
+										if (updateFields.assigneeId !== undefined) {
+											relationships.assignee = {
+												data: {
+													type: 'people',
+													id: updateFields.assigneeId.toString(),
+												},
+											};
+										}
+										if (updateFields.taskListId !== undefined) {
+											relationships.task_list = {
+												data: {
+													type: 'task_lists',
+													id: updateFields.taskListId.toString(),
+												},
+											};
+										}
+										if (updateFields.workflowStatusId !== undefined) {
+											relationships.workflow_status = {
+												data: {
+													type: 'workflow_statuses',
+													id: updateFields.workflowStatusId.toString(),
+												},
+											};
+										}
+
+										requestOptions.body = {
+											data: {
+												type: 'tasks',
+												attributes,
+												...(Object.keys(relationships).length > 0 && { relationships }),
+											},
+										};
+
+										return requestOptions;
+									},
+								],
+							},
+						},
+					},
+				],
+				default: 'list',
+			},
+
+			// ==========================================
+			//          Task: List Operation
+			// ==========================================
+			{
+				displayName: 'Return All',
+				name: 'returnAll',
+				type: 'boolean',
+				displayOptions: {
+					show: {
+						resource: ['task'],
+						operation: ['list'],
+					},
+				},
+				default: false,
+				description: 'Whether to return all results or only up to a given limit',
+			},
+			{
+				displayName: 'Limit',
+				name: 'limit',
+				type: 'number',
+				displayOptions: {
+					show: {
+						resource: ['task'],
+						operation: ['list'],
+						returnAll: [false],
+					},
+				},
+				typeOptions: {
+					minValue: 1,
+					maxValue: 200,
+				},
+				default: 50,
+				description: 'Max number of results to return',
+				routing: {
+					send: {
+						type: 'query',
+						property: 'page[size]',
+					},
+				},
+			},
+			{
+				displayName: 'Additional Fields',
+				name: 'additionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: {
+					show: {
+						resource: ['task'],
+						operation: ['list'],
+					},
+				},
+				options: [
+					{
+						displayName: 'Project ID',
+						name: 'projectId',
+						type: 'number',
+						default: 0,
+						description: 'Filter by project ID',
+						placeholder: 'e.g., 123',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[project_id]',
+							},
+						},
+					},
+					{
+						displayName: 'Assignee ID',
+						name: 'assigneeId',
+						type: 'number',
+						default: 0,
+						description: 'Filter by assignee ID',
+						placeholder: 'e.g., 456',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[assignee_id]',
+							},
+						},
+					},
+					{
+						displayName: 'Workflow Status ID',
+						name: 'workflowStatusId',
+						type: 'number',
+						default: 0,
+						description: 'Filter by workflow status ID',
+						placeholder: 'e.g., 789',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[workflow_status_id]',
+							},
+						},
+					},
+					{
+						displayName: 'Task List ID',
+						name: 'taskListId',
+						type: 'number',
+						default: 0,
+						description: 'Filter by task list ID',
+						placeholder: 'e.g., 101',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[task_list_id]',
+							},
+						},
+					},
+					{
+						displayName: 'Due Date',
+						name: 'dueDate',
+						type: 'dateTime',
+						default: '',
+						description: 'Filter by due date',
+						placeholder: 'e.g., 2025-10-15',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[due_date]',
+								value: '={{$value.split("T")[0]}}',
+							},
+						},
+					},
+					{
+						displayName: 'Start Date',
+						name: 'startDate',
+						type: 'dateTime',
+						default: '',
+						description: 'Filter by start date',
+						placeholder: 'e.g., 2025-10-01',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[start_date]',
+								value: '={{$value.split("T")[0]}}',
+							},
+						},
+					},
+					{
+						displayName: 'Status',
+						name: 'status',
+						type: 'options',
+						options: [
+							{ name: 'Open', value: 'open' },
+							{ name: 'Closed', value: 'closed' },
+						],
+						default: '',
+						description: 'Filter by task status',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[status]',
+							},
+						},
+					},
+					{
+						displayName: 'Tags',
+						name: 'tags',
+						type: 'string',
+						default: '',
+						description: 'Filter by tags (comma-separated)',
+						placeholder: 'e.g., urgent,frontend',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[tags]',
+							},
+						},
+					},
+					{
+						displayName: 'Private',
+						name: 'private',
+						type: 'boolean',
+						default: false,
+						description: 'Whether to filter for private tasks only',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'filter[private]',
+							},
+						},
+					},
+					{
+						displayName: 'Sort',
+						name: 'sort',
+						type: 'options',
+						options: [
+							{ name: 'Assignee Name (Ascending)', value: 'assignee_name' },
+							{ name: 'Assignee Name (Descending)', value: '-assignee_name' },
+							{ name: 'Due Date (Ascending)', value: 'due_date' },
+							{ name: 'Due Date (Descending)', value: '-due_date' },
+							{ name: 'Created At (Ascending)', value: 'created_at' },
+							{ name: 'Created At (Descending)', value: '-created_at' },
+							{ name: 'Title (Ascending)', value: 'title' },
+							{ name: 'Title (Descending)', value: '-title' },
+							{ name: 'Workflow Status (Ascending)', value: 'workflow_status_name' },
+							{ name: 'Workflow Status (Descending)', value: '-workflow_status_name' },
+						],
+						default: 'created_at',
+						description: 'Sort order for results',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'sort',
+							},
+						},
+					},
+				],
+			},
+
+			// ==========================================
+			//          Task: Get Operation
+			// ==========================================
+			{
+				displayName: 'Task ID',
+				name: 'taskId',
+				type: 'string',
+				required: true,
+				displayOptions: {
+					show: {
+						resource: ['task'],
+						operation: ['get', 'delete', 'update'],
+					},
+				},
+				default: '',
+				description: 'The ID of the task',
+				placeholder: 'e.g., 12345',
+			},
+			{
+				displayName: 'Additional Fields',
+				name: 'additionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: {
+					show: {
+						resource: ['task'],
+						operation: ['get'],
+					},
+				},
+				options: [
+					{
+						displayName: 'Include',
+						name: 'include',
+						type: 'string',
+						default: '',
+						description:
+							'Comma-separated list of related resources to include. Example: project,assignee,task_list,workflow_status',
+						placeholder: 'e.g., project,assignee',
+						routing: {
+							send: {
+								type: 'query',
+								property: 'include',
+							},
+						},
+					},
+				],
+			},
+
+			// ==========================================
+			//          Task: Create Operation
+			// ==========================================
+			{
+				displayName: 'Title',
+				name: 'title',
+				type: 'string',
+				required: true,
+				displayOptions: {
+					show: {
+						resource: ['task'],
+						operation: ['create'],
+					},
+				},
+				default: '',
+				description: 'Title of the task',
+				placeholder: 'e.g., Design homepage mockup',
+			},
+			{
+				displayName: 'Project ID',
+				name: 'projectId',
+				type: 'number',
+				required: true,
+				displayOptions: {
+					show: {
+						resource: ['task'],
+						operation: ['create'],
+					},
+				},
+				default: 0,
+				description: 'The ID of the project this task belongs to',
+				placeholder: 'e.g., 123',
+			},
+			{
+				displayName: 'Additional Fields',
+				name: 'additionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: {
+					show: {
+						resource: ['task'],
+						operation: ['create'],
+					},
+				},
+				options: [
+					{
+						displayName: 'Description',
+						name: 'description',
+						type: 'string',
+						typeOptions: {
+							rows: 4,
+						},
+						default: '',
+						description: 'Description of the task',
+						placeholder: 'e.g., Create wireframes and high-fidelity mockups',
+					},
+					{
+						displayName: 'Due Date',
+						name: 'dueDate',
+						type: 'dateTime',
+						default: '',
+						description: 'Due date for the task',
+						placeholder: 'e.g., 2025-10-15',
+					},
+					{
+						displayName: 'Start Date',
+						name: 'startDate',
+						type: 'dateTime',
+						default: '',
+						description: 'Start date for the task',
+						placeholder: 'e.g., 2025-10-01',
+					},
+					{
+						displayName: 'Assignee ID',
+						name: 'assigneeId',
+						type: 'number',
+						default: 0,
+						description: 'The ID of the person to assign this task to',
+						placeholder: 'e.g., 456',
+					},
+					{
+						displayName: 'Task List ID',
+						name: 'taskListId',
+						type: 'number',
+						default: 0,
+						description: 'The ID of the task list this task belongs to',
+						placeholder: 'e.g., 789',
+					},
+					{
+						displayName: 'Workflow Status ID',
+						name: 'workflowStatusId',
+						type: 'number',
+						default: 0,
+						description: 'The ID of the workflow status',
+						placeholder: 'e.g., 101',
+					},
+					{
+						displayName: 'Initial Estimate (Minutes)',
+						name: 'initialEstimate',
+						type: 'number',
+						default: 0,
+						typeOptions: {
+							minValue: 0,
+						},
+						description: 'Initial time estimate in minutes',
+						placeholder: 'e.g., 480',
+					},
+					{
+						displayName: 'Remaining Time (Minutes)',
+						name: 'remainingTime',
+						type: 'number',
+						default: 0,
+						typeOptions: {
+							minValue: 0,
+						},
+						description: 'Remaining time in minutes',
+						placeholder: 'e.g., 240',
+					},
+					{
+						displayName: 'Private',
+						name: 'private',
+						type: 'boolean',
+						default: false,
+						description: 'Whether this task is private',
+					},
+					{
+						displayName: 'Tag List',
+						name: 'tagList',
+						type: 'string',
+						default: '',
+						description: 'Tags for the task (comma-separated)',
+						placeholder: 'e.g., urgent,frontend',
+					},
+				],
+			},
+
+			// ==========================================
+			//          Task: Update Operation
+			// ==========================================
+			{
+				displayName: 'Update Fields',
+				name: 'updateFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				displayOptions: {
+					show: {
+						resource: ['task'],
+						operation: ['update'],
+					},
+				},
+				options: [
+					{
+						displayName: 'Title',
+						name: 'title',
+						type: 'string',
+						default: '',
+						description: 'Title of the task',
+						placeholder: 'e.g., Design homepage mockup',
+					},
+					{
+						displayName: 'Description',
+						name: 'description',
+						type: 'string',
+						typeOptions: {
+							rows: 4,
+						},
+						default: '',
+						description: 'Description of the task',
+						placeholder: 'e.g., Create wireframes and high-fidelity mockups',
+					},
+					{
+						displayName: 'Due Date',
+						name: 'dueDate',
+						type: 'dateTime',
+						default: '',
+						description: 'Due date for the task',
+						placeholder: 'e.g., 2025-10-15',
+					},
+					{
+						displayName: 'Start Date',
+						name: 'startDate',
+						type: 'dateTime',
+						default: '',
+						description: 'Start date for the task',
+						placeholder: 'e.g., 2025-10-01',
+					},
+					{
+						displayName: 'Project ID',
+						name: 'projectId',
+						type: 'number',
+						default: 0,
+						description: 'The ID of the project this task belongs to',
+						placeholder: 'e.g., 123',
+					},
+					{
+						displayName: 'Assignee ID',
+						name: 'assigneeId',
+						type: 'number',
+						default: 0,
+						description: 'The ID of the person to assign this task to',
+						placeholder: 'e.g., 456',
+					},
+					{
+						displayName: 'Task List ID',
+						name: 'taskListId',
+						type: 'number',
+						default: 0,
+						description: 'The ID of the task list this task belongs to',
+						placeholder: 'e.g., 789',
+					},
+					{
+						displayName: 'Workflow Status ID',
+						name: 'workflowStatusId',
+						type: 'number',
+						default: 0,
+						description: 'The ID of the workflow status',
+						placeholder: 'e.g., 101',
+					},
+					{
+						displayName: 'Initial Estimate (Minutes)',
+						name: 'initialEstimate',
+						type: 'number',
+						default: 0,
+						typeOptions: {
+							minValue: 0,
+						},
+						description: 'Initial time estimate in minutes',
+						placeholder: 'e.g., 480',
+					},
+					{
+						displayName: 'Remaining Time (Minutes)',
+						name: 'remainingTime',
+						type: 'number',
+						default: 0,
+						typeOptions: {
+							minValue: 0,
+						},
+						description: 'Remaining time in minutes',
+						placeholder: 'e.g., 240',
+					},
+					{
+						displayName: 'Private',
+						name: 'private',
+						type: 'boolean',
+						default: false,
+						description: 'Whether this task is private',
+					},
+					{
+						displayName: 'Tag List',
+						name: 'tagList',
+						type: 'string',
+						default: '',
+						description: 'Tags for the task (comma-separated)',
+						placeholder: 'e.g., urgent,frontend',
+					},
+				],
 			},
 		],
 	};

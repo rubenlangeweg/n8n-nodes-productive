@@ -1,6 +1,6 @@
 {
   "name": "@rubenlangeweg/n8n-nodes-productive",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "n8n node for Productive.io API integration",
   "keywords": [
     "n8n-community-node-package",
