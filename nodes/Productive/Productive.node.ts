@@ -39,6 +39,10 @@ export class Productive implements INodeType {
 						name: 'Booking',
 						value: 'booking',
 					},
+				{
+					name: 'Company',
+					value: 'company',
+				},
 					{
 						name: 'Event',
 						value: 'event',
@@ -59,6 +63,14 @@ export class Productive implements INodeType {
 						name: 'Task',
 						value: 'task',
 					},
+				{
+					name: 'Task List',
+					value: 'taskList',
+				},
+				{
+					name: 'Time Entry',
+					value: 'timeEntry',
+				},
 				],
 				default: 'booking',
 			},
@@ -1627,6 +1639,630 @@ export class Productive implements INodeType {
 					},
 				],
 			},
+
+
+		// ==========================================
+		//               Company Operations
+		// ==========================================
+		{
+			displayName: 'Operation',
+			name: 'operation',
+			type: 'options',
+			noDataExpression: true,
+			displayOptions: {
+				show: {
+					resource: ['company'],
+				},
+			},
+			options: [
+				{
+					name: 'Archive',
+					value: 'archive',
+					description: 'Archive a company',
+					action: 'Archive a company',
+					routing: {
+						request: {
+							method: 'PATCH',
+							url: '=/api/v2/companies/{{$parameter["companyId"]}}/archive',
+						},
+						output: {
+							postReceive: [
+								{
+									type: 'set',
+									properties: {
+										value: '={{ { "success": true } }}',
+									},
+								},
+							],
+						},
+					},
+				},
+				{
+					name: 'Create',
+					value: 'create',
+					description: 'Create a new company',
+					action: 'Create a company',
+					routing: {
+						request: {
+							method: 'POST',
+							url: '/api/v2/companies',
+						},
+						send: {
+							preSend: [
+								async function (this, requestOptions) {
+									const name = this.getNodeParameter('name', 0) as string;
+									const additionalFields = this.getNodeParameter('additionalFields', 0, {}) as any;
+
+									const attributes: any = {
+										name,
+									};
+
+									// Add optional fields
+									if (additionalFields.billingName) {
+										attributes.billing_name = additionalFields.billingName;
+									}
+									if (additionalFields.vat) {
+										attributes.vat = additionalFields.vat;
+									}
+									if (additionalFields.defaultCurrency) {
+										attributes.default_currency = additionalFields.defaultCurrency;
+									}
+									if (additionalFields.companyCode) {
+										attributes.company_code = additionalFields.companyCode;
+									}
+									if (additionalFields.domain) {
+										attributes.domain = additionalFields.domain;
+									}
+									if (additionalFields.tagList) {
+										attributes.tag_list = additionalFields.tagList;
+									}
+
+									requestOptions.body = {
+										data: {
+											type: 'companies',
+											attributes,
+										},
+									};
+
+									return requestOptions;
+								},
+							],
+						},
+					},
+				},
+				{
+					name: 'Delete',
+					value: 'delete',
+					description: 'Delete a company',
+					action: 'Delete a company',
+					routing: {
+						request: {
+							method: 'DELETE',
+							url: '=/api/v2/companies/{{$parameter["companyId"]}}',
+						},
+						output: {
+							postReceive: [
+								{
+									type: 'set',
+									properties: {
+										value: '={{ { "success": true } }}',
+									},
+								},
+							],
+						},
+					},
+				},
+				{
+					name: 'Get',
+					value: 'get',
+					description: 'Get a company by ID',
+					action: 'Get a company',
+					routing: {
+						request: {
+							method: 'GET',
+							url: '=/api/v2/companies/{{$parameter["companyId"]}}',
+						},
+					},
+				},
+				{
+					name: 'List',
+					value: 'list',
+					description: 'List all companies',
+					action: 'List companies',
+					routing: {
+						request: {
+							method: 'GET',
+							url: '/api/v2/companies',
+						},
+						send: {
+							paginate: '={{$parameter["returnAll"]}}',
+						},
+						operations: {
+							pagination: {
+								type: 'generic',
+								properties: {
+									continue: '={{ $response.body?.links?.next !== undefined }}',
+									request: {
+										url: '={{ $response.body.links.next }}',
+									},
+								},
+							},
+						},
+					},
+				},
+				{
+					name: 'Restore',
+					value: 'restore',
+					description: 'Restore an archived company',
+					action: 'Restore a company',
+					routing: {
+						request: {
+							method: 'PATCH',
+							url: '=/api/v2/companies/{{$parameter["companyId"]}}/restore',
+						},
+						output: {
+							postReceive: [
+								{
+									type: 'set',
+									properties: {
+										value: '={{ { "success": true } }}',
+									},
+								},
+							],
+						},
+					},
+				},
+				{
+					name: 'Update',
+					value: 'update',
+					description: 'Update a company',
+					action: 'Update a company',
+					routing: {
+						request: {
+							method: 'PATCH',
+							url: '=/api/v2/companies/{{$parameter["companyId"]}}',
+						},
+						send: {
+							preSend: [
+								async function (this, requestOptions) {
+									const updateFields = this.getNodeParameter('updateFields', 0, {}) as any;
+									const attributes: any = {};
+
+									// Map camelCase to snake_case for API
+									if (updateFields.name) {
+										attributes.name = updateFields.name;
+									}
+									if (updateFields.billingName) {
+										attributes.billing_name = updateFields.billingName;
+									}
+									if (updateFields.vat !== undefined) {
+										attributes.vat = updateFields.vat;
+									}
+									if (updateFields.defaultCurrency) {
+										attributes.default_currency = updateFields.defaultCurrency;
+									}
+									if (updateFields.companyCode) {
+										attributes.company_code = updateFields.companyCode;
+									}
+									if (updateFields.domain !== undefined) {
+										attributes.domain = updateFields.domain;
+									}
+									if (updateFields.tagList !== undefined) {
+										attributes.tag_list = updateFields.tagList;
+									}
+
+									requestOptions.body = {
+										data: {
+											type: 'companies',
+											attributes,
+										},
+									};
+
+									return requestOptions;
+								},
+							],
+						},
+					},
+				},
+			],
+			default: 'list',
+		},
+
+		// ==========================================
+		//          Company: List Operation
+		// ==========================================
+		{
+			displayName: 'Return All',
+			name: 'returnAll',
+			type: 'boolean',
+			displayOptions: {
+				show: {
+					resource: ['company'],
+					operation: ['list'],
+				},
+			},
+			default: false,
+			description: 'Whether to return all results or only up to a given limit',
+		},
+		{
+			displayName: 'Limit',
+			name: 'limit',
+			type: 'number',
+			displayOptions: {
+				show: {
+					resource: ['company'],
+					operation: ['list'],
+					returnAll: [false],
+				},
+			},
+			typeOptions: {
+				minValue: 1,
+				maxValue: 200,
+			},
+			default: 50,
+			description: 'Max number of results to return',
+			routing: {
+				send: {
+					type: 'query',
+					property: 'page[size]',
+				},
+			},
+		},
+		{
+			displayName: 'Additional Fields',
+			name: 'additionalFields',
+			type: 'collection',
+			placeholder: 'Add Field',
+			default: {},
+			displayOptions: {
+				show: {
+					resource: ['company'],
+					operation: ['list'],
+				},
+			},
+			options: [
+				{
+					displayName: 'Name',
+					name: 'name',
+					type: 'string',
+					default: '',
+					description: 'Filter by company name',
+					placeholder: 'e.g., Acme Corp',
+					routing: {
+						send: {
+							type: 'query',
+							property: 'filter[name]',
+						},
+					},
+				},
+				{
+					displayName: 'Company Code',
+					name: 'companyCode',
+					type: 'string',
+					default: '',
+					description: 'Filter by company code',
+					placeholder: 'e.g., ACME001',
+					routing: {
+						send: {
+							type: 'query',
+							property: 'filter[company_code]',
+						},
+					},
+				},
+				{
+					displayName: 'Default Currency',
+					name: 'defaultCurrency',
+					type: 'string',
+					default: '',
+					description: 'Filter by default currency code',
+					placeholder: 'e.g., USD',
+					routing: {
+						send: {
+							type: 'query',
+							property: 'filter[default_currency]',
+						},
+					},
+				},
+				{
+					displayName: 'Domain',
+					name: 'domain',
+					type: 'string',
+					default: '',
+					description: 'Filter by company domain',
+					placeholder: 'e.g., acme.com',
+					routing: {
+						send: {
+							type: 'query',
+							property: 'filter[domain]',
+						},
+					},
+				},
+				{
+					displayName: 'Status',
+					name: 'status',
+					type: 'options',
+					options: [
+						{ name: 'Active', value: 1 },
+						{ name: 'Archived', value: 2 },
+					],
+					default: '',
+					description: 'Filter by company status',
+					routing: {
+						send: {
+							type: 'query',
+							property: 'filter[status]',
+						},
+					},
+				},
+				{
+					displayName: 'Tags',
+					name: 'tags',
+					type: 'string',
+					default: '',
+					description: 'Filter by tags (comma-separated)',
+					placeholder: 'e.g., client,enterprise',
+					routing: {
+						send: {
+							type: 'query',
+							property: 'filter[tags]',
+						},
+					},
+				},
+				{
+					displayName: 'Sort',
+					name: 'sort',
+					type: 'options',
+					options: [
+						{ name: 'Name (Ascending)', value: 'name' },
+						{ name: 'Name (Descending)', value: '-name' },
+						{ name: 'Created At (Ascending)', value: 'created_at' },
+						{ name: 'Created At (Descending)', value: '-created_at' },
+						{ name: 'Last Activity (Ascending)', value: 'last_activity_at' },
+						{ name: 'Last Activity (Descending)', value: '-last_activity_at' },
+					],
+					default: 'name',
+					description: 'Sort order for results',
+					routing: {
+						send: {
+							type: 'query',
+							property: 'sort',
+						},
+					},
+				},
+				{
+					displayName: 'Include',
+					name: 'include',
+					type: 'multiOptions',
+					default: [],
+					description: 'Related resources to include in the response',
+					placeholder: 'Select relationships to include',
+					options: [
+						{ name: 'Organization', value: 'organization' },
+						{ name: 'Default Subsidiary', value: 'default_subsidiary' },
+						{ name: 'Default Tax Rate', value: 'default_tax_rate' },
+					],
+					routing: {
+						send: {
+							type: 'query',
+							property: 'include',
+							value: '={{ $value.join(",") }}',
+						},
+					},
+				},
+			],
+		},
+
+		// ==========================================
+		//          Company: Get Operation
+		// ==========================================
+		{
+			displayName: 'Company ID',
+			name: 'companyId',
+			type: 'string',
+			required: true,
+			displayOptions: {
+				show: {
+					resource: ['company'],
+					operation: ['get', 'update', 'delete', 'archive', 'restore'],
+				},
+			},
+			default: '',
+			description: 'The ID of the company',
+			placeholder: 'e.g., 12345',
+		},
+		{
+			displayName: 'Additional Fields',
+			name: 'additionalFields',
+			type: 'collection',
+			placeholder: 'Add Field',
+			default: {},
+			displayOptions: {
+				show: {
+					resource: ['company'],
+					operation: ['get'],
+				},
+			},
+			options: [
+				{
+					displayName: 'Include',
+					name: 'include',
+					type: 'multiOptions',
+					default: [],
+					description: 'Related resources to include in the response',
+					placeholder: 'Select relationships to include',
+					options: [
+						{ name: 'Organization', value: 'organization' },
+						{ name: 'Default Subsidiary', value: 'default_subsidiary' },
+						{ name: 'Default Tax Rate', value: 'default_tax_rate' },
+					],
+					routing: {
+						send: {
+							type: 'query',
+							property: 'include',
+							value: '={{ $value.join(",") }}',
+						},
+					},
+				},
+			],
+		},
+
+		// ==========================================
+		//          Company: Create Operation
+		// ==========================================
+		{
+			displayName: 'Name',
+			name: 'name',
+			type: 'string',
+			required: true,
+			displayOptions: {
+				show: {
+					resource: ['company'],
+					operation: ['create'],
+				},
+			},
+			default: '',
+			description: 'The name of the company',
+			placeholder: 'e.g., Acme Corporation',
+		},
+		{
+			displayName: 'Additional Fields',
+			name: 'additionalFields',
+			type: 'collection',
+			placeholder: 'Add Field',
+			default: {},
+			displayOptions: {
+				show: {
+					resource: ['company'],
+					operation: ['create'],
+				},
+			},
+			options: [
+				{
+					displayName: 'Billing Name',
+					name: 'billingName',
+					type: 'string',
+					default: '',
+					description: 'The billing name for the company',
+					placeholder: 'e.g., Acme Corp Billing',
+				},
+				{
+					displayName: 'VAT',
+					name: 'vat',
+					type: 'string',
+					default: '',
+					description: 'VAT number for the company',
+					placeholder: 'e.g., GB123456789',
+				},
+				{
+					displayName: 'Default Currency',
+					name: 'defaultCurrency',
+					type: 'string',
+					default: '',
+					description: 'Default currency code for the company',
+					placeholder: 'e.g., USD',
+				},
+				{
+					displayName: 'Company Code',
+					name: 'companyCode',
+					type: 'string',
+					default: '',
+					description: 'Unique company code',
+					placeholder: 'e.g., ACME001',
+				},
+				{
+					displayName: 'Domain',
+					name: 'domain',
+					type: 'string',
+					default: '',
+					description: 'Company domain',
+					placeholder: 'e.g., acme.com',
+				},
+				{
+					displayName: 'Tag List',
+					name: 'tagList',
+					type: 'string',
+					default: '',
+					description: 'Tags for the company (comma-separated)',
+					placeholder: 'e.g., client,enterprise',
+				},
+			],
+		},
+
+		// ==========================================
+		//          Company: Update Operation
+		// ==========================================
+		{
+			displayName: 'Update Fields',
+			name: 'updateFields',
+			type: 'collection',
+			placeholder: 'Add Field',
+			default: {},
+			displayOptions: {
+				show: {
+					resource: ['company'],
+					operation: ['update'],
+				},
+			},
+			options: [
+				{
+					displayName: 'Name',
+					name: 'name',
+					type: 'string',
+					default: '',
+					description: 'The name of the company',
+					placeholder: 'e.g., Acme Corporation',
+				},
+				{
+					displayName: 'Billing Name',
+					name: 'billingName',
+					type: 'string',
+					default: '',
+					description: 'The billing name for the company',
+					placeholder: 'e.g., Acme Corp Billing',
+				},
+				{
+					displayName: 'VAT',
+					name: 'vat',
+					type: 'string',
+					default: '',
+					description: 'VAT number for the company',
+					placeholder: 'e.g., GB123456789',
+				},
+				{
+					displayName: 'Default Currency',
+					name: 'defaultCurrency',
+					type: 'string',
+					default: '',
+					description: 'Default currency code for the company',
+					placeholder: 'e.g., USD',
+				},
+				{
+					displayName: 'Company Code',
+					name: 'companyCode',
+					type: 'string',
+					default: '',
+					description: 'Unique company code',
+					placeholder: 'e.g., ACME001',
+				},
+				{
+					displayName: 'Domain',
+					name: 'domain',
+					type: 'string',
+					default: '',
+					description: 'Company domain',
+					placeholder: 'e.g., acme.com',
+				},
+				{
+					displayName: 'Tag List',
+					name: 'tagList',
+					type: 'string',
+					default: '',
+					description: 'Tags for the company (comma-separated)',
+					placeholder: 'e.g., client,enterprise',
+				},
+			],
+		},
+
 
 			// ==========================================
 			//               Event Operations
@@ -3503,6 +4139,1260 @@ export class Productive implements INodeType {
 					},
 				],
 			},
+
+		// ==========================================
+		//             Task List Operations
+		// ==========================================
+		{
+			displayName: 'Operation',
+			name: 'operation',
+			type: 'options',
+			noDataExpression: true,
+			displayOptions: {
+				show: {
+					resource: ['taskList'],
+				},
+			},
+			options: [
+				{
+					name: 'Archive',
+					value: 'archive',
+					description: 'Archive a task list',
+					action: 'Archive a task list',
+					routing: {
+						request: {
+							method: 'PATCH',
+							url: '=/api/v2/task_lists/{{$parameter["taskListId"]}}/archive',
+						},
+						output: {
+							postReceive: [
+								{
+									type: 'set',
+									properties: {
+										value: '={{ { "success": true } }}',
+									},
+								},
+							],
+						},
+					},
+				},
+				{
+					name: 'Create',
+					value: 'create',
+					description: 'Create a new task list',
+					action: 'Create a task list',
+					routing: {
+						request: {
+							method: 'POST',
+							url: '/api/v2/task_lists',
+						},
+						send: {
+							preSend: [
+								async function (this, requestOptions) {
+									const name = this.getNodeParameter('name', 0) as string;
+									const projectId = this.getNodeParameter('projectId', 0) as number;
+									const boardId = this.getNodeParameter('boardId', 0) as number;
+									const additionalFields = this.getNodeParameter('additionalFields', 0, {}) as any;
+
+									const attributes: any = {
+										name,
+									};
+
+									const relationships: any = {
+										project: {
+											data: {
+												type: 'projects',
+												id: projectId.toString(),
+											},
+										},
+										board: {
+											data: {
+												type: 'boards',
+												id: boardId.toString(),
+											},
+										},
+									};
+
+									if (additionalFields.position !== undefined) {
+										attributes.position = additionalFields.position;
+									}
+
+									requestOptions.body = {
+										data: {
+											type: 'task_lists',
+											attributes,
+											relationships,
+										},
+									};
+
+									return requestOptions;
+								},
+							],
+						},
+					},
+				},
+				{
+					name: 'Delete',
+					value: 'delete',
+					description: 'Delete a task list',
+					action: 'Delete a task list',
+					routing: {
+						request: {
+							method: 'DELETE',
+							url: '=/api/v2/task_lists/{{$parameter["taskListId"]}}',
+						},
+						output: {
+							postReceive: [
+								{
+									type: 'set',
+									properties: {
+										value: '={{ { "success": true } }}',
+									},
+								},
+							],
+						},
+					},
+				},
+				{
+					name: 'Get',
+					value: 'get',
+					description: 'Get a task list by ID',
+					action: 'Get a task list',
+					routing: {
+						request: {
+							method: 'GET',
+							url: '=/api/v2/task_lists/{{$parameter["taskListId"]}}',
+						},
+					},
+				},
+				{
+					name: 'List',
+					value: 'list',
+					description: 'List all task lists',
+					action: 'List task lists',
+					routing: {
+						request: {
+							method: 'GET',
+							url: '/api/v2/task_lists',
+						},
+						send: {
+							paginate: '={{$parameter["returnAll"]}}',
+						},
+						operations: {
+							pagination: {
+								type: 'generic',
+								properties: {
+									continue: '={{ $response.body?.links?.next !== undefined }}',
+									request: {
+										url: '={{ $response.body.links.next }}',
+									},
+								},
+							},
+						},
+					},
+				},
+				{
+					name: 'Restore',
+					value: 'restore',
+					description: 'Restore an archived task list',
+					action: 'Restore a task list',
+					routing: {
+						request: {
+							method: 'PATCH',
+							url: '=/api/v2/task_lists/{{$parameter["taskListId"]}}/restore',
+						},
+						output: {
+							postReceive: [
+								{
+									type: 'set',
+									properties: {
+										value: '={{ { "success": true } }}',
+									},
+								},
+							],
+						},
+					},
+				},
+				{
+					name: 'Update',
+					value: 'update',
+					description: 'Update a task list',
+					action: 'Update a task list',
+					routing: {
+						request: {
+							method: 'PATCH',
+							url: '=/api/v2/task_lists/{{$parameter["taskListId"]}}',
+						},
+						send: {
+							preSend: [
+								async function (this, requestOptions) {
+									const updateFields = this.getNodeParameter('updateFields', 0, {}) as any;
+									const attributes: any = {};
+									const relationships: any = {};
+
+									if (updateFields.name) {
+										attributes.name = updateFields.name;
+									}
+									if (updateFields.position !== undefined) {
+										attributes.position = updateFields.position;
+									}
+									if (updateFields.projectId !== undefined) {
+										relationships.project = {
+											data: {
+												type: 'projects',
+												id: updateFields.projectId.toString(),
+											},
+										};
+									}
+									if (updateFields.boardId !== undefined) {
+										relationships.board = {
+											data: {
+												type: 'boards',
+												id: updateFields.boardId.toString(),
+											},
+										};
+									}
+
+									requestOptions.body = {
+										data: {
+											type: 'task_lists',
+											attributes,
+											...(Object.keys(relationships).length > 0 && { relationships }),
+										},
+									};
+
+									return requestOptions;
+								},
+							],
+						},
+					},
+				},
+			],
+			default: 'list',
+		},
+
+		// ==========================================
+		//          Task List: List Operation
+		// ==========================================
+		{
+			displayName: 'Return All',
+			name: 'returnAll',
+			type: 'boolean',
+			displayOptions: {
+				show: {
+					resource: ['taskList'],
+					operation: ['list'],
+				},
+			},
+			default: false,
+			description: 'Whether to return all results or only up to a given limit',
+		},
+		{
+			displayName: 'Limit',
+			name: 'limit',
+			type: 'number',
+			displayOptions: {
+				show: {
+					resource: ['taskList'],
+					operation: ['list'],
+					returnAll: [false],
+				},
+			},
+			typeOptions: {
+				minValue: 1,
+				maxValue: 200,
+			},
+			default: 50,
+			description: 'Max number of results to return',
+			routing: {
+				send: {
+					type: 'query',
+					property: 'page[size]',
+				},
+			},
+		},
+		{
+			displayName: 'Additional Fields',
+			name: 'additionalFields',
+			type: 'collection',
+			placeholder: 'Add Field',
+			default: {},
+			displayOptions: {
+				show: {
+					resource: ['taskList'],
+					operation: ['list'],
+				},
+			},
+			options: [
+				{
+					displayName: 'Project ID',
+					name: 'projectId',
+					type: 'number',
+					default: 0,
+					description: 'Filter by project ID',
+					placeholder: 'e.g., 12345',
+					routing: {
+						send: {
+							type: 'query',
+							property: 'filter[project_id]',
+						},
+					},
+				},
+				{
+					displayName: 'Board ID',
+					name: 'boardId',
+					type: 'number',
+					default: 0,
+					description: 'Filter by board ID',
+					placeholder: 'e.g., 67890',
+					routing: {
+						send: {
+							type: 'query',
+							property: 'filter[board_id]',
+						},
+					},
+				},
+				{
+					displayName: 'Status',
+					name: 'status',
+					type: 'options',
+					options: [
+						{ name: 'Active', value: 1 },
+						{ name: 'Archived', value: 2 },
+					],
+					default: '',
+					description: 'Filter by task list status',
+					routing: {
+						send: {
+							type: 'query',
+							property: 'filter[status]',
+						},
+					},
+				},
+				{
+					displayName: 'Sort',
+					name: 'sort',
+					type: 'options',
+					options: [
+						{ name: 'Name (Ascending)', value: 'name' },
+						{ name: 'Name (Descending)', value: '-name' },
+						{ name: 'Position (Ascending)', value: 'position' },
+						{ name: 'Position (Descending)', value: '-position' },
+					],
+					default: 'name',
+					description: 'Sort order for results',
+					routing: {
+						send: {
+							type: 'query',
+							property: 'sort',
+						},
+					},
+				},
+				{
+					displayName: 'Include',
+					name: 'include',
+					type: 'multiOptions',
+					default: [],
+					description: 'Related resources to include in the response',
+					placeholder: 'Select relationships to include',
+					options: [
+						{ name: 'Project', value: 'project' },
+						{ name: 'Board', value: 'board' },
+					],
+					routing: {
+						send: {
+							type: 'query',
+							property: 'include',
+							value: '={{ $value.join(",") }}',
+						},
+					},
+				},
+			],
+		},
+
+		// ==========================================
+		//          Task List: Get Operation
+		// ==========================================
+		{
+			displayName: 'Task List ID',
+			name: 'taskListId',
+			type: 'string',
+			required: true,
+			displayOptions: {
+				show: {
+					resource: ['taskList'],
+					operation: ['get', 'update', 'delete', 'archive', 'restore'],
+				},
+			},
+			default: '',
+			description: 'The ID of the task list',
+			placeholder: 'e.g., 12345',
+		},
+		{
+			displayName: 'Additional Fields',
+			name: 'additionalFields',
+			type: 'collection',
+			placeholder: 'Add Field',
+			default: {},
+			displayOptions: {
+				show: {
+					resource: ['taskList'],
+					operation: ['get'],
+				},
+			},
+			options: [
+				{
+					displayName: 'Include',
+					name: 'include',
+					type: 'multiOptions',
+					default: [],
+					description: 'Related resources to include in the response',
+					placeholder: 'Select relationships to include',
+					options: [
+						{ name: 'Project', value: 'project' },
+						{ name: 'Board', value: 'board' },
+					],
+					routing: {
+						send: {
+							type: 'query',
+							property: 'include',
+							value: '={{ $value.join(",") }}',
+						},
+					},
+				},
+			],
+		},
+
+		// ==========================================
+		//          Task List: Create Operation
+		// ==========================================
+		{
+			displayName: 'Name',
+			name: 'name',
+			type: 'string',
+			required: true,
+			displayOptions: {
+				show: {
+					resource: ['taskList'],
+					operation: ['create'],
+				},
+			},
+			default: '',
+			description: 'The name of the task list',
+			placeholder: 'e.g., Sprint Tasks',
+		},
+		{
+			displayName: 'Project ID',
+			name: 'projectId',
+			type: 'number',
+			required: true,
+			displayOptions: {
+				show: {
+					resource: ['taskList'],
+					operation: ['create'],
+				},
+			},
+			default: 0,
+			description: 'The ID of the project',
+			placeholder: 'e.g., 12345',
+		},
+		{
+			displayName: 'Board ID',
+			name: 'boardId',
+			type: 'number',
+			required: true,
+			displayOptions: {
+				show: {
+					resource: ['taskList'],
+					operation: ['create'],
+				},
+			},
+			default: 0,
+			description: 'The ID of the board',
+			placeholder: 'e.g., 67890',
+		},
+		{
+			displayName: 'Additional Fields',
+			name: 'additionalFields',
+			type: 'collection',
+			placeholder: 'Add Field',
+			default: {},
+			displayOptions: {
+				show: {
+					resource: ['taskList'],
+					operation: ['create'],
+				},
+			},
+			options: [
+				{
+					displayName: 'Position',
+					name: 'position',
+					type: 'number',
+					default: 0,
+					description: 'Position of the task list',
+					placeholder: 'e.g., 1',
+				},
+			],
+		},
+
+		// ==========================================
+		//          Task List: Update Operation
+		// ==========================================
+		{
+			displayName: 'Update Fields',
+			name: 'updateFields',
+			type: 'collection',
+			placeholder: 'Add Field',
+			default: {},
+			displayOptions: {
+				show: {
+					resource: ['taskList'],
+					operation: ['update'],
+				},
+			},
+			options: [
+				{
+					displayName: 'Name',
+					name: 'name',
+					type: 'string',
+					default: '',
+					description: 'The name of the task list',
+					placeholder: 'e.g., Sprint Tasks',
+				},
+				{
+					displayName: 'Position',
+					name: 'position',
+					type: 'number',
+					default: 0,
+					description: 'Position of the task list',
+					placeholder: 'e.g., 1',
+				},
+				{
+					displayName: 'Project ID',
+					name: 'projectId',
+					type: 'number',
+					default: 0,
+					description: 'The ID of the project',
+					placeholder: 'e.g., 12345',
+				},
+				{
+					displayName: 'Board ID',
+					name: 'boardId',
+					type: 'number',
+					default: 0,
+					description: 'The ID of the board',
+					placeholder: 'e.g., 67890',
+				},
+			],
+		},
+
+
+
+		// ==========================================
+		//            Time Entry Operations
+		// ==========================================
+		{
+			displayName: 'Operation',
+			name: 'operation',
+			type: 'options',
+			noDataExpression: true,
+			displayOptions: {
+				show: {
+					resource: ['timeEntry'],
+				},
+			},
+			options: [
+				{
+					name: 'Approve',
+					value: 'approve',
+					description: 'Approve a time entry',
+					action: 'Approve a time entry',
+					routing: {
+						request: {
+							method: 'PATCH',
+							url: '=/api/v2/time_entries/{{$parameter["timeEntryId"]}}/approve',
+						},
+						output: {
+							postReceive: [
+								{
+									type: 'set',
+									properties: {
+										value: '={{ { "success": true } }}',
+									},
+								},
+							],
+						},
+					},
+				},
+				{
+					name: 'Create',
+					value: 'create',
+					description: 'Create a new time entry',
+					action: 'Create a time entry',
+					routing: {
+						request: {
+							method: 'POST',
+							url: '/api/v2/time_entries',
+						},
+						send: {
+							preSend: [
+								async function (this, requestOptions) {
+									const date = this.getNodeParameter('date', 0) as string;
+									const time = this.getNodeParameter('time', 0) as number;
+									const personId = this.getNodeParameter('personId', 0) as number;
+									const serviceId = this.getNodeParameter('serviceId', 0) as number;
+									const additionalFields = this.getNodeParameter('additionalFields', 0, {}) as any;
+
+									const attributes: any = {
+										date: date.split('T')[0],
+										time,
+									};
+
+									const relationships: any = {
+										person: {
+											data: {
+												type: 'people',
+												id: personId.toString(),
+											},
+										},
+										service: {
+											data: {
+												type: 'services',
+												id: serviceId.toString(),
+											},
+										},
+									};
+
+									if (additionalFields.note) {
+										attributes.note = additionalFields.note;
+									}
+									if (additionalFields.billableTime !== undefined) {
+										attributes.billable_time = additionalFields.billableTime;
+									}
+									if (additionalFields.taskId !== undefined) {
+										relationships.task = {
+											data: {
+												type: 'tasks',
+												id: additionalFields.taskId.toString(),
+											},
+										};
+									}
+
+									requestOptions.body = {
+										data: {
+											type: 'time_entries',
+											attributes,
+											relationships,
+										},
+									};
+
+									return requestOptions;
+								},
+							],
+						},
+					},
+				},
+				{
+					name: 'Delete',
+					value: 'delete',
+					description: 'Delete a time entry',
+					action: 'Delete a time entry',
+					routing: {
+						request: {
+							method: 'DELETE',
+							url: '=/api/v2/time_entries/{{$parameter["timeEntryId"]}}',
+						},
+						output: {
+							postReceive: [
+								{
+									type: 'set',
+									properties: {
+										value: '={{ { "success": true } }}',
+									},
+								},
+							],
+						},
+					},
+				},
+				{
+					name: 'Get',
+					value: 'get',
+					description: 'Get a time entry by ID',
+					action: 'Get a time entry',
+					routing: {
+						request: {
+							method: 'GET',
+							url: '=/api/v2/time_entries/{{$parameter["timeEntryId"]}}',
+						},
+					},
+				},
+				{
+					name: 'List',
+					value: 'list',
+					description: 'List all time entries',
+					action: 'List time entries',
+					routing: {
+						request: {
+							method: 'GET',
+							url: '/api/v2/time_entries',
+						},
+						send: {
+							paginate: '={{$parameter["returnAll"]}}',
+						},
+						operations: {
+							pagination: {
+								type: 'generic',
+								properties: {
+									continue: '={{ $response.body?.links?.next !== undefined }}',
+									request: {
+										url: '={{ $response.body.links.next }}',
+									},
+								},
+							},
+						},
+					},
+				},
+				{
+					name: 'Update',
+					value: 'update',
+					description: 'Update a time entry',
+					action: 'Update a time entry',
+					routing: {
+						request: {
+							method: 'PATCH',
+							url: '=/api/v2/time_entries/{{$parameter["timeEntryId"]}}',
+						},
+						send: {
+							preSend: [
+								async function (this, requestOptions) {
+									const updateFields = this.getNodeParameter('updateFields', 0, {}) as any;
+									const attributes: any = {};
+									const relationships: any = {};
+
+									if (updateFields.date) {
+										attributes.date = updateFields.date.split('T')[0];
+									}
+									if (updateFields.time !== undefined) {
+										attributes.time = updateFields.time;
+									}
+									if (updateFields.note !== undefined) {
+										attributes.note = updateFields.note;
+									}
+									if (updateFields.billableTime !== undefined) {
+										attributes.billable_time = updateFields.billableTime;
+									}
+									if (updateFields.personId !== undefined) {
+										relationships.person = {
+											data: {
+												type: 'people',
+												id: updateFields.personId.toString(),
+											},
+										};
+									}
+									if (updateFields.serviceId !== undefined) {
+										relationships.service = {
+											data: {
+												type: 'services',
+												id: updateFields.serviceId.toString(),
+											},
+										};
+									}
+									if (updateFields.taskId !== undefined) {
+										relationships.task = {
+											data: {
+												type: 'tasks',
+												id: updateFields.taskId.toString(),
+											},
+										};
+									}
+
+									requestOptions.body = {
+										data: {
+											type: 'time_entries',
+											attributes,
+											...(Object.keys(relationships).length > 0 && { relationships }),
+										},
+									};
+
+									return requestOptions;
+								},
+							],
+						},
+					},
+				},
+			],
+			default: 'list',
+		},
+
+		// ==========================================
+		//          Time Entry: List Operation
+		// ==========================================
+		{
+			displayName: 'Return All',
+			name: 'returnAll',
+			type: 'boolean',
+			displayOptions: {
+				show: {
+					resource: ['timeEntry'],
+					operation: ['list'],
+				},
+			},
+			default: false,
+			description: 'Whether to return all results or only up to a given limit',
+		},
+		{
+			displayName: 'Limit',
+			name: 'limit',
+			type: 'number',
+			displayOptions: {
+				show: {
+					resource: ['timeEntry'],
+					operation: ['list'],
+					returnAll: [false],
+				},
+			},
+			typeOptions: {
+				minValue: 1,
+				maxValue: 200,
+			},
+			default: 50,
+			description: 'Max number of results to return',
+			routing: {
+				send: {
+					type: 'query',
+					property: 'page[size]',
+				},
+			},
+		},
+		{
+			displayName: 'Additional Fields',
+			name: 'additionalFields',
+			type: 'collection',
+			placeholder: 'Add Field',
+			default: {},
+			displayOptions: {
+				show: {
+					resource: ['timeEntry'],
+					operation: ['list'],
+				},
+			},
+			options: [
+				{
+					displayName: 'Date',
+					name: 'date',
+					type: 'dateTime',
+					default: '',
+					description: 'Filter by date',
+					placeholder: 'e.g., 2025-10-08',
+					routing: {
+						send: {
+							type: 'query',
+							property: 'filter[date]',
+							value: '={{$value.split("T")[0]}}',
+						},
+					},
+				},
+				{
+					displayName: 'Person ID',
+					name: 'personId',
+					type: 'number',
+					default: 0,
+					description: 'Filter by person ID',
+					placeholder: 'e.g., 12345',
+					routing: {
+						send: {
+							type: 'query',
+							property: 'filter[person_id]',
+						},
+					},
+				},
+				{
+					displayName: 'Project ID',
+					name: 'projectId',
+					type: 'number',
+					default: 0,
+					description: 'Filter by project ID',
+					placeholder: 'e.g., 67890',
+					routing: {
+						send: {
+							type: 'query',
+							property: 'filter[project_id]',
+						},
+					},
+				},
+				{
+					displayName: 'Service ID',
+					name: 'serviceId',
+					type: 'number',
+					default: 0,
+					description: 'Filter by service ID',
+					placeholder: 'e.g., 11111',
+					routing: {
+						send: {
+							type: 'query',
+							property: 'filter[service_id]',
+						},
+					},
+				},
+				{
+					displayName: 'Task ID',
+					name: 'taskId',
+					type: 'number',
+					default: 0,
+					description: 'Filter by task ID',
+					placeholder: 'e.g., 22222',
+					routing: {
+						send: {
+							type: 'query',
+							property: 'filter[task_id]',
+						},
+					},
+				},
+				{
+					displayName: 'Status',
+					name: 'status',
+					type: 'options',
+					options: [
+						{ name: 'Approved', value: 'approved' },
+						{ name: 'Unapproved', value: 'unapproved' },
+						{ name: 'Rejected', value: 'rejected' },
+					],
+					default: '',
+					description: 'Filter by approval status',
+					routing: {
+						send: {
+							type: 'query',
+							property: 'filter[status]',
+						},
+					},
+				},
+				{
+					displayName: 'Billing Type',
+					name: 'billingType',
+					type: 'options',
+					options: [
+						{ name: 'Fixed', value: 1 },
+						{ name: 'Actuals', value: 2 },
+						{ name: 'None', value: 3 },
+					],
+					default: '',
+					description: 'Filter by billing type',
+					routing: {
+						send: {
+							type: 'query',
+							property: 'filter[billing_type]',
+						},
+					},
+				},
+				{
+					displayName: 'Invoicing Status',
+					name: 'invoicingStatus',
+					type: 'string',
+					default: '',
+					description: 'Filter by invoicing status',
+					placeholder: 'e.g., invoiced',
+					routing: {
+						send: {
+							type: 'query',
+							property: 'filter[invoicing_status]',
+						},
+					},
+				},
+				{
+					displayName: 'Sort',
+					name: 'sort',
+					type: 'options',
+					options: [
+						{ name: 'Date (Ascending)', value: 'date' },
+						{ name: 'Date (Descending)', value: '-date' },
+						{ name: 'Created At (Ascending)', value: 'created_at' },
+						{ name: 'Created At (Descending)', value: '-created_at' },
+						{ name: 'Time (Ascending)', value: 'time' },
+						{ name: 'Time (Descending)', value: '-time' },
+					],
+					default: '-date',
+					description: 'Sort order for results',
+					routing: {
+						send: {
+							type: 'query',
+							property: 'sort',
+						},
+					},
+				},
+				{
+					displayName: 'Include',
+					name: 'include',
+					type: 'multiOptions',
+					default: [],
+					description: 'Related resources to include in the response',
+					placeholder: 'Select relationships to include',
+					options: [
+						{ name: 'Person', value: 'person' },
+						{ name: 'Service', value: 'service' },
+						{ name: 'Task', value: 'task' },
+						{ name: 'Creator', value: 'creator' },
+						{ name: 'Approver', value: 'approver' },
+						{ name: 'Project', value: 'project' },
+					],
+					routing: {
+						send: {
+							type: 'query',
+							property: 'include',
+							value: '={{ $value.join(",") }}',
+						},
+					},
+				},
+			],
+		},
+
+		// ==========================================
+		//          Time Entry: Get Operation
+		// ==========================================
+		{
+			displayName: 'Time Entry ID',
+			name: 'timeEntryId',
+			type: 'string',
+			required: true,
+			displayOptions: {
+				show: {
+					resource: ['timeEntry'],
+					operation: ['get', 'update', 'delete', 'approve'],
+				},
+			},
+			default: '',
+			description: 'The ID of the time entry',
+			placeholder: 'e.g., 12345',
+		},
+		{
+			displayName: 'Additional Fields',
+			name: 'additionalFields',
+			type: 'collection',
+			placeholder: 'Add Field',
+			default: {},
+			displayOptions: {
+				show: {
+					resource: ['timeEntry'],
+					operation: ['get'],
+				},
+			},
+			options: [
+				{
+					displayName: 'Include',
+					name: 'include',
+					type: 'multiOptions',
+					default: [],
+					description: 'Related resources to include in the response',
+					placeholder: 'Select relationships to include',
+					options: [
+						{ name: 'Person', value: 'person' },
+						{ name: 'Service', value: 'service' },
+						{ name: 'Task', value: 'task' },
+						{ name: 'Creator', value: 'creator' },
+						{ name: 'Approver', value: 'approver' },
+						{ name: 'Project', value: 'project' },
+					],
+					routing: {
+						send: {
+							type: 'query',
+							property: 'include',
+							value: '={{ $value.join(",") }}',
+						},
+					},
+				},
+			],
+		},
+
+		// ==========================================
+		//          Time Entry: Create Operation
+		// ==========================================
+		{
+			displayName: 'Date',
+			name: 'date',
+			type: 'dateTime',
+			required: true,
+			displayOptions: {
+				show: {
+					resource: ['timeEntry'],
+					operation: ['create'],
+				},
+			},
+			default: '',
+			description: 'The date of the time entry',
+			placeholder: 'e.g., 2025-10-08',
+		},
+		{
+			displayName: 'Time',
+			name: 'time',
+			type: 'number',
+			required: true,
+			displayOptions: {
+				show: {
+					resource: ['timeEntry'],
+					operation: ['create'],
+				},
+			},
+			default: 0,
+			typeOptions: {
+				minValue: 0,
+			},
+			description: 'Time in minutes',
+			placeholder: 'e.g., 480',
+		},
+		{
+			displayName: 'Person ID',
+			name: 'personId',
+			type: 'number',
+			required: true,
+			displayOptions: {
+				show: {
+					resource: ['timeEntry'],
+					operation: ['create'],
+				},
+			},
+			default: 0,
+			description: 'The ID of the person',
+			placeholder: 'e.g., 12345',
+		},
+		{
+			displayName: 'Service ID',
+			name: 'serviceId',
+			type: 'number',
+			required: true,
+			displayOptions: {
+				show: {
+					resource: ['timeEntry'],
+					operation: ['create'],
+				},
+			},
+			default: 0,
+			description: 'The ID of the service',
+			placeholder: 'e.g., 67890',
+		},
+		{
+			displayName: 'Additional Fields',
+			name: 'additionalFields',
+			type: 'collection',
+			placeholder: 'Add Field',
+			default: {},
+			displayOptions: {
+				show: {
+					resource: ['timeEntry'],
+					operation: ['create'],
+				},
+			},
+			options: [
+				{
+					displayName: 'Note',
+					name: 'note',
+					type: 'string',
+					default: '',
+					description: 'Note for the time entry',
+					placeholder: 'e.g., Development work on feature X',
+				},
+				{
+					displayName: 'Billable Time',
+					name: 'billableTime',
+					type: 'number',
+					default: 0,
+					typeOptions: {
+						minValue: 0,
+					},
+					description: 'Billable time in minutes',
+					placeholder: 'e.g., 480',
+				},
+				{
+					displayName: 'Task ID',
+					name: 'taskId',
+					type: 'number',
+					default: 0,
+					description: 'The ID of the task',
+					placeholder: 'e.g., 11111',
+				},
+			],
+		},
+
+		// ==========================================
+		//          Time Entry: Update Operation
+		// ==========================================
+		{
+			displayName: 'Update Fields',
+			name: 'updateFields',
+			type: 'collection',
+			placeholder: 'Add Field',
+			default: {},
+			displayOptions: {
+				show: {
+					resource: ['timeEntry'],
+					operation: ['update'],
+				},
+			},
+			options: [
+				{
+					displayName: 'Date',
+					name: 'date',
+					type: 'dateTime',
+					default: '',
+					description: 'The date of the time entry',
+					placeholder: 'e.g., 2025-10-08',
+				},
+				{
+					displayName: 'Time',
+					name: 'time',
+					type: 'number',
+					default: 0,
+					typeOptions: {
+						minValue: 0,
+					},
+					description: 'Time in minutes',
+					placeholder: 'e.g., 480',
+				},
+				{
+					displayName: 'Note',
+					name: 'note',
+					type: 'string',
+					default: '',
+					description: 'Note for the time entry',
+					placeholder: 'e.g., Development work on feature X',
+				},
+				{
+					displayName: 'Billable Time',
+					name: 'billableTime',
+					type: 'number',
+					default: 0,
+					typeOptions: {
+						minValue: 0,
+					},
+					description: 'Billable time in minutes',
+					placeholder: 'e.g., 480',
+				},
+				{
+					displayName: 'Person ID',
+					name: 'personId',
+					type: 'number',
+					default: 0,
+					description: 'The ID of the person',
+					placeholder: 'e.g., 12345',
+				},
+				{
+					displayName: 'Service ID',
+					name: 'serviceId',
+					type: 'number',
+					default: 0,
+					description: 'The ID of the service',
+					placeholder: 'e.g., 67890',
+				},
+				{
+					displayName: 'Task ID',
+					name: 'taskId',
+					type: 'number',
+					default: 0,
+					description: 'The ID of the task',
+					placeholder: 'e.g., 11111',
+				},
+			],
+		},
+
+
 		],
 	};
 }
