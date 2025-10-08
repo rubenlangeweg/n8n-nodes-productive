@@ -505,6 +505,30 @@ export class Productive implements INodeType {
 							},
 						},
 					},
+					{
+						displayName: 'Include',
+						name: 'include',
+						type: 'multiOptions',
+						default: [],
+						description: 'Related resources to include in the response',
+						placeholder: 'Select relationships to include',
+						options: [
+							{ name: 'Person', value: 'person' },
+							{ name: 'Service', value: 'service' },
+							{ name: 'Event', value: 'event' },
+							{ name: 'Creator', value: 'creator' },
+							{ name: 'Approver', value: 'approver' },
+							{ name: 'Project (via Service)', value: 'service.project' },
+							{ name: 'Deal (via Service)', value: 'service.deal' },
+						],
+						routing: {
+							send: {
+								type: 'query',
+								property: 'include',
+								value: '={{ $value.join(",") }}',
+							},
+						},
+					},
 				],
 			},
 
@@ -1342,6 +1366,28 @@ export class Productive implements INodeType {
 							},
 						},
 					},
+					{
+						displayName: 'Include',
+						name: 'include',
+						type: 'multiOptions',
+						default: [],
+						description: 'Related resources to include in the response',
+						placeholder: 'Select relationships to include',
+						options: [
+							{ name: 'Organization', value: 'organization' },
+							{ name: 'Manager', value: 'manager' },
+							{ name: 'Company', value: 'company' },
+							{ name: 'Subsidiary', value: 'subsidiary' },
+							{ name: 'Teams', value: 'teams' },
+						],
+						routing: {
+							send: {
+								type: 'query',
+								property: 'include',
+								value: '={{ $value.join(",") }}',
+							},
+						},
+					},
 				],
 			},
 
@@ -1755,6 +1801,24 @@ export class Productive implements INodeType {
 							},
 						},
 					},
+					{
+						displayName: 'Include',
+						name: 'include',
+						type: 'multiOptions',
+						default: [],
+						description: 'Related resources to include in the response',
+						placeholder: 'Select relationships to include',
+						options: [
+							{ name: 'Organization', value: 'organization' },
+						],
+						routing: {
+							send: {
+								type: 'query',
+								property: 'include',
+								value: '={{ $value.join(",") }}',
+							},
+						},
+					},
 				],
 			},
 
@@ -1957,6 +2021,26 @@ export class Productive implements INodeType {
 							send: {
 								type: 'query',
 								property: 'sort',
+							},
+						},
+					},
+					{
+						displayName: 'Include',
+						name: 'include',
+						type: 'multiOptions',
+						default: [],
+						description: 'Related resources to include in the response',
+						placeholder: 'Select relationships to include',
+						options: [
+							{ name: 'Project', value: 'project' },
+							{ name: 'Deal', value: 'deal' },
+							{ name: 'Organization', value: 'organization' },
+						],
+						routing: {
+							send: {
+								type: 'query',
+								property: 'include',
+								value: '={{ $value.join(",") }}',
 							},
 						},
 					},
@@ -2393,6 +2477,27 @@ export class Productive implements INodeType {
 							send: {
 								type: 'query',
 								property: 'sort',
+							},
+						},
+					},
+					{
+						displayName: 'Include',
+						name: 'include',
+						type: 'multiOptions',
+						default: [],
+						description: 'Related resources to include in the response',
+						placeholder: 'Select relationships to include',
+						options: [
+							{ name: 'Company', value: 'company' },
+							{ name: 'Project Manager', value: 'project_manager' },
+							{ name: 'Workflow', value: 'workflow' },
+							{ name: 'Organization', value: 'organization' },
+						],
+						routing: {
+							send: {
+								type: 'query',
+								property: 'include',
+								value: '={{ $value.join(",") }}',
 							},
 						},
 					},
@@ -3062,6 +3167,28 @@ export class Productive implements INodeType {
 							send: {
 								type: 'query',
 								property: 'sort',
+							},
+						},
+					},
+					{
+						displayName: 'Include',
+						name: 'include',
+						type: 'multiOptions',
+						default: [],
+						description: 'Related resources to include in the response',
+						placeholder: 'Select relationships to include',
+						options: [
+							{ name: 'Project', value: 'project' },
+							{ name: 'Assignee', value: 'assignee' },
+							{ name: 'Creator', value: 'creator' },
+							{ name: 'Task List', value: 'task_list' },
+							{ name: 'Workflow Status', value: 'workflow_status' },
+						],
+						routing: {
+							send: {
+								type: 'query',
+								property: 'include',
+								value: '={{ $value.join(",") }}',
 							},
 						},
 					},
